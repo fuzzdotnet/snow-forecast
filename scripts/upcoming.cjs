@@ -21,8 +21,10 @@ const readJSON = (f) => { try { return JSON.parse(fs.readFileSync(path.join(DATA
 // New snow over the last 48 hours at every resort's primary SNOTEL station, in one request.
 async function stationSnow() {
   const ids = [...new Set(RESORTS.map((r) => r.stations[0]).filter((s) => s?.source === 'snotel').map((s) => s.id))];
-  // SNOTEL hours are local standard time: Pacific for CA/NV stations, Mountain otherwise.
-  const offset = (id) => (/:(CA|NV):/.test(id) ? -8 : -7);
+  // SNOTEL hours are local standard time: Pacific or Mountain, from the resort that uses the station
+  // (Idaho has both).
+  const tzOf = Object.fromEntries(RESORTS.flatMap((r) => r.stations.map((s) => [s.id, r.tz])));
+  const offset = (id) => (tzOf[id] === 'America/Los_Angeles' ? -8 : -7);
   const stamp = (ms) => new Date(ms - 7 * H).toISOString().slice(0, 16).replace('T', ' ');
   const q = new URLSearchParams({ stationTriplets: ids.join(','), elements: 'SNWD', duration: 'HOURLY', beginDate: stamp(Date.now() - 56 * H), endDate: stamp(Date.now() + H) });
   const r = await fetch(`https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?${q}`);
@@ -115,8 +117,13 @@ async function inBatches(items, size, fn) {
       const f = await withRetry(() => getForecast(r, r.elevations.mid, calibration[r.id], { ensemble: false, lean: true, leadBias }));
       const ti = f.days.findIndex((d) => d.date === f.todayStr);
       const days = f.days.slice(ti, ti + 7);
-      entry.days = days.map((d) => ({ date: d.date, snow: r1(d.snow), q: d.slr && d.snow >= 0.5 ? snowType(d.slr).cls : null }));
-      entry.next7 = r1(days.reduce((s, d) => s + d.snow, 0));
+      // Today's snow that already fell (since 4 pm yesterday) is listed apart, so totals count only what's still coming.
+      const ahead = (d) => Math.max(0, d.snow - (d.fallen || 0));
+      entry.days = days.map((d) => ({
+        date: d.date, snow: r1(ahead(d)), q: d.slr && d.snow >= 0.5 ? snowType(d.slr).cls : null,
+        ...(d.fallen >= 0.1 ? { fell: r1(d.fallen) } : {}),
+      }));
+      entry.next7 = r1(days.reduce((s, d) => s + ahead(d), 0));
       entry.tomorrowBy9 = days[1] ? r1(days[1].overnight) : null;
       entry.todayStr = f.todayStr;
     } catch (e) {

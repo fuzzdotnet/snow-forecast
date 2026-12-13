@@ -12,14 +12,26 @@
 const fs = require('fs');
 const path = require('path');
 
-const STATES = { CO: 'Colorado', UT: 'Utah', CA: 'California' };
-const TZ = { CO: 'America/Denver', UT: 'America/Denver', CA: 'America/Los_Angeles' };
+// Order here is the order states appear in the mountain picker and region filters.
+const STATES = {
+  CO: 'Colorado', UT: 'Utah', CA: 'California', WA: 'Washington', OR: 'Oregon',
+  ID: 'Idaho', MT: 'Montana', WY: 'Wyoming',
+};
+const TZ = {
+  CO: 'America/Denver', UT: 'America/Denver', CA: 'America/Los_Angeles', WA: 'America/Los_Angeles',
+  OR: 'America/Los_Angeles', MT: 'America/Denver', WY: 'America/Denver', ID: 'America/Boise',
+};
+// North Idaho is on Pacific time; Lost Trail (45.7° N, on the Montana line) and everything south is Mountain.
+const tzFor = (st, lat) => (st === 'ID' && lat > 46 ? 'America/Los_Angeles' : TZ[st]);
 const MIN_VERTICAL_M = 150;
 const MIN_RUNS = 8;
 // Not public ski resorts: private clubs, terrain park, training venue, sledding hill.
 const EXCLUDE = [
   'Wasatch Peaks Ranch', 'Woodward', 'Utah Olympic Park', 'Hoedown Hill', 'Cimarron Mountain Club',
-  'Three Forks Ranch', 'Black Mountain (formerly Evergreen Basin, now private)',
+  'Three Forks Ranch', 'Black Mountain (formerly Evergreen Basin, now private)', 'Yellowstone Club',
+  // Guest-ranch and school hills; a summer-only snowfield; Summit West is already part of the
+  // Summit at Snoqualmie ("Three Summits").
+  'Green Mountain', 'Bear Canyon', 'Beartooth Basin Summer Ski Area', 'Summit West',
 ];
 // Real public resorts whose mapped runs fall under the size filter (mostly ungroomed terrain).
 const INCLUDE = ['Silverton Mountain', 'Echo Mountain'];
@@ -39,6 +51,16 @@ const OVERRIDES = {
   'Aspen Snowmass': { name: 'Snowmass' },
   'Howelson Hill Ski Area': { name: 'Howelsen Hill' },
   'Northstar at Tahoe Resort': { name: 'Northstar' },
+  'Three Summits': { name: 'Summit at Snoqualmie' },
+  'Sun Valley - Bald Mountain': { name: 'Sun Valley' },
+  'Sun Valley - Dollar Mountain': { name: 'Dollar Mountain' },
+  'Bogus Basin Mountain Recreation Area': { name: 'Bogus Basin' },
+  'Silver Mountain Resort': { name: 'Silver Mountain' },
+  'Magic Mountain Resort': { name: 'Magic Mountain' },
+  'Mt Baker': { name: 'Mt. Baker' },
+  'Timberline Lodge Ski Area': { name: 'Timberline' },
+  'Sleeping Giant Winter Sports Area': { name: 'Sleeping Giant' },
+  'Snow King Mountain': { name: 'Snow King' },
 };
 
 const WHISTLER = {
@@ -88,7 +110,7 @@ function baseArea(bottoms) {
 
 async function snotelStations() {
   const all = [];
-  for (const st of ['CO', 'UT', 'CA', 'NV']) {
+  for (const st of [...Object.keys(STATES), 'NV']) {
     const q = new URLSearchParams({ stationTriplets: `*:${st}:SNTL`, returnForecastPointMetadata: 'false', returnReservoirMetadata: 'false', returnStationElements: 'false' });
     const r = await fetch(`https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/stations?${q}`);
     all.push(...(await r.json()));
@@ -118,7 +140,7 @@ function bestStation(r, stations) {
   const resorts = [];
   for (const f of geo.features) {
     const p = f.properties;
-    const place = (p.places || []).find((x) => ['US-CO', 'US-UT', 'US-CA'].includes(x.iso3166_2));
+    const place = (p.places || []).find((x) => Object.keys(STATES).map((k) => `US-${k}`).includes(x.iso3166_2));
     if (!place || !p.name || p.status !== 'operating' || !(p.activities || []).includes('downhill') || EXCLUDE.includes(p.name)) continue;
     const s = p.statistics || {};
     const runs = Object.values(s.runs?.byActivity?.downhill?.byDifficulty || {}).reduce((n, x) => n + (x.count || 0), 0);
@@ -131,7 +153,7 @@ function bestStation(r, stations) {
     const locality = place.localized?.en?.locality;
     const r = {
       id: slug(name), name, region: o.region || (locality ? `${locality}, ${st}` : STATES[st]), state: st,
-      lat: r4(lat), lon: r4(lon), base: baseArea(bottoms[p.id]) || [r4(lat), r4(lon)], tz: TZ[st],
+      lat: r4(lat), lon: r4(lon), base: baseArea(bottoms[p.id]) || [r4(lat), r4(lon)], tz: tzFor(st, lat),
       ...(p.websites?.[0] ? { website: p.websites[0] } : {}),
       // skimap.org ski areas (its archive of the resort's own trail maps; scripts/trail-maps.cjs).
       // Some resorts link several (old names, merged areas); trail-maps.cjs checks them all.
@@ -141,7 +163,8 @@ function bestStation(r, stations) {
     r.stations = o.stations || bestStation(r, stations);
     resorts.push(r);
   }
-  resorts.sort((a, b) => a.state.localeCompare(b.state) || a.name.localeCompare(b.name));
+  const order = Object.keys(STATES);
+  resorts.sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.name.localeCompare(b.name));
   resorts.push(WHISTLER);
 
   const lines = resorts.map((r) => `  ${JSON.stringify(r)},`).join('\n');
@@ -152,7 +175,7 @@ const RESORTS = [
 ${lines}
 ];
 
-const STATE_NAMES = { CO: 'Colorado', UT: 'Utah', CA: 'California', BC: 'British Columbia' };
+const STATE_NAMES = { ${Object.entries({ ...STATES, BC: 'British Columbia' }).map(([k, v]) => `${k}: '${v}'`).join(', ')} };
 const DEFAULT_RESORT = 'purgatory';
 
 // Lift hours used for the overnight / lifts-open snow split.
