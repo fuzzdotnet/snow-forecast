@@ -1980,10 +1980,10 @@ function renderRuns() {
     const arrow = { rising: '↑', falling: '↓', steady: '→' }[word];
     return `<tr class="${m.ref ? 'ref' : ''}"><td class="name"><i class="mdot" style="background:${MODEL_COLORS[m.id]}"></i>${m.name}${covers}</td>
       <td>${row.d2 == null ? '<span class="muted" title="Its run 48 hours ago doesn\'t reach these hours">–</span>' : fmtIn(row.d2)}</td><td>${fmtIn(row.d1)}</td><td><b>${fmtIn(row.now)}</b></td>
-      <td class="run-word ${word === 'rising' ? 'up' : word === 'falling' ? 'down' : 'muted'}">${arrow} ${word}</td></tr>`;
+      <td class="run-word ${word === 'rising' ? 'up' : word === 'falling' ? 'down' : 'muted'}" title="${word}">${arrow}<span class="run-word-text"> ${word}</span></td></tr>`;
   });
   el.innerHTML = rows.length
-    ? `<table class="ptable runs-table"><tr><th class="name">Model</th><th>2 days ago</th><th>Yesterday</th><th>Now</th><th>Trend</th></tr>${rows.join('')}</table>`
+    ? `<table class="ptable runs-table"><tr><th class="name">Model</th><th>2 days<br>ago</th><th>Yester&shy;day</th><th>Now</th><th>Trend</th></tr>${rows.join('')}</table>`
     : '<p class="hint">No model has enough overlapping hours to compare its runs.</p>';
 }
 
@@ -2035,7 +2035,7 @@ const RANGE_KINDS = {
   t: { hint: 'Temperature by model, every 3 hours · thick line = blend · dashed = 32°F', blend: (h) => h.tempF, agg: 'avg', unit: '°' },
   w: { hint: 'Average wind by model, every 3 hours (mph) · thick line = blend', blend: (h) => h.wind, agg: 'avg', unit: ' mph' },
   g: { hint: 'Strongest gust by model in each 3 hours (mph) · thick line = blend', blend: (h) => h.gust, agg: 'max', unit: ' mph' },
-  sl: { hint: 'Snow level by model, every 3 hours: rain below the line, snow above · dashed = base and summit', blend: (h) => (h.freezeFt == null ? null : h.freezeFt - SNOW_BELOW_FREEZE_FT), agg: 'avg', unit: '′' },
+  sl: { hint: 'Snow level by model, every 3 hours: rain below the line, snow above · dashed = base and summit', blend: (h) => (h.freezeFt == null ? null : Math.max(0, h.freezeFt - SNOW_BELOW_FREEZE_FT)), agg: 'avg', unit: '′' },
 };
 let rangeKind = RANGE_KINDS[store.get('rangeKind')] ? store.get('rangeKind') : 'snow';
 function syncRangeSeg() {
