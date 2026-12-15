@@ -2861,6 +2861,7 @@ function loadResortExtras() {
   showHistory();
   loadStation();
   loadAvalanche();
+  loadNwsNotes();
   showTrailMap();
   renderGettingThere();
   loadRunTrend();
@@ -3239,6 +3240,7 @@ function applyTab() {
   });
   if (state.view !== 'resort') return;
   if (state.tab === 'summary' && state.days.length) renderSnowSummary(); // strip needs to be visible to scroll
+  if (state.tab === 'daily') loadNwsNotes(); // nws.js
   if (state.tab === 'mountain') { showTrailMap(); loadAvalanche(); }
   if (state.tab === 'history') showHistory();
   if (state.tab === 'models') loadRunTrend();
