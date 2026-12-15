@@ -1384,6 +1384,12 @@ button.gl-best { cursor: pointer; transition: border-color 0.12s; }
 /* ============================================================
    Powder by time of day, day summaries, snowmaking, day flags
    ============================================================ */
+/* Day flags: line icons in the text color, like the powder flakes (no color meaning). */
+.dflags { display: inline-flex; justify-content: center; gap: 1px; height: 11px; margin-top: 3px; color: var(--text); opacity: 0.75; font-style: normal; }
+.dflags svg { width: 11px; height: 11px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bars .dflags { flex-direction: column; height: auto; }
+.q-legend .dflags { margin: 0 2px 0 0; }
+
 .detail dd.pt-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 12px; }
 .pt { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .pt small { color: var(--muted); font-weight: 400; font-size: var(--fs-xs); }

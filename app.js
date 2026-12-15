@@ -428,19 +428,19 @@ function summaryHTML(days, ens, todayStr, { interactive = true, selected = null,
     const fell = d.date === todayStr ? fallenOf(d) : 0;
     if (fell >= 0.5 && h) {
       const ahead = aheadOf(d), pct = Math.min(100, (100 * fell) / d.snow).toFixed(0);
-      const say = `${lbl.long}: ${fmtIn(fell)} already fell since 4 pm yesterday${ahead >= 0.5 ? `, ${fmtIn(ahead)} more to come by 4 pm` : ', nothing more expected'}${type}`;
+      const say = `${lbl.long}: ${fmtIn(fell)} already fell since 4 pm yesterday${ahead >= 0.5 ? `, ${fmtIn(ahead)} more to come by 4 pm` : ', nothing more expected'}${type}${flagsSay(d)}`;
       return `<${tag} class="col ${d.date === selected ? 'sel' : ''}" data-date="${d.date}" aria-label="${say}" title="${say}">
       <span class="b-track"><span class="b-val ${ahead >= POWDER_DAY_IN ? 'pow' : ''}">${ahead >= 1 ? `+${fmtIn(ahead)}` : ''}<small class="b-fell">${fmtIn(fell)}<br>fell</small></span><span class="b split ${cls.replace(' pow', '')}" style="height:${h}px;--fell:${pct}%"></span></span>
       <span class="b-wk ${lbl.weekend ? 'wknd' : ''}">${lbl.weekend ? lbl.wk.slice(0, 2) : lbl.wk[0]}</span>
       <span class="b-dt ${lbl.weekend ? 'wknd' : ''} today">${+d.date.slice(8)}</span>
-      ${qualityMark(d)}
+      ${qualityMark(d)}${flagsMark(d)}
     </${tag}>`;
     }
-    return `<${tag} class="col ${d.date === selected ? 'sel' : ''}" data-date="${d.date}" aria-label="${lbl.long}: ${fmtIn(d.snow)}${type}">
+    return `<${tag} class="col ${d.date === selected ? 'sel' : ''}" data-date="${d.date}" aria-label="${lbl.long}: ${fmtIn(d.snow)}${type}${flagsSay(d)}">
       <span class="b-track"><span class="b-val ${powder ? 'pow' : ''}">${d.snow >= 1 ? fmtIn(d.snow) : ''}</span><span class="b ${cls}" style="height:${h}px"></span></span>
       <span class="b-wk ${lbl.weekend ? 'wknd' : ''}">${lbl.weekend ? lbl.wk.slice(0, 2) : lbl.wk[0]}</span>
       <span class="b-dt ${lbl.weekend ? 'wknd' : ''} ${d.date === todayStr ? 'today' : ''}">${+d.date.slice(8)}</span>
-      ${qualityMark(d)}
+      ${qualityMark(d)}${flagsMark(d)}
     </${tag}>`;
   }).join('');
   return `<div class="periods">${periods}</div><div class="bars">${bars}</div>`;
@@ -452,6 +452,12 @@ function summaryHTML(days, ens, todayStr, { interactive = true, selected = null,
 const FLAKE = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 0L10.5 0M8.5 2.5L6 0L8.5 -2.5M0 0L5.3 9.1M2.1 8.7L3 5.2L6.5 6.1M0 0L-5.2 9.1M-6.5 6.1L-3 5.2L-2.1 8.7M0 0L-10.5 0M-8.5 -2.5L-6 0L-8.5 2.5M0 0L-5.3 -9.1M-2.1 -8.7L-3 -5.2L-6.5 -6.1M0 0L5.3 -9.1M6.5 -6.1L3 -5.2L2.1 -8.7"/></svg>';
 const flakesHTML = (n) => FLAKE.repeat(n);
 
+// Day flags (dayFlags): tiny line icons in the text color, like the powder flakes.
+const ICON_RAIN = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 -10C4 -4 7 -0.5 7 3.5a7 7 0 0 1 -14 0C-7 -0.5 -4 -4 0 -10z"/></svg>';
+const ICON_MIX = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-5 -10C-2.5 -6 -0.5 -3.5 -0.5 -1a4.5 4.5 0 0 1 -9 0C-9.5 -3.5 -7.5 -6 -5 -10z M6 1V11 M1.7 3.5L10.3 8.5 M1.7 8.5L10.3 3.5"/></svg>';
+const ICON_WIND = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-11 -4H5a3.5 3.5 0 1 0 -3.5 -3.5 M-11 2H7.5a3 3 0 1 1 -3 3 M-11 8H-2"/></svg>';
+const FLAG_ICONS = { rain: ICON_RAIN, mix: ICON_MIX, gust: ICON_WIND };
+
 const QUALITY_LEGEND = `<div class="q-legend">
   <span><i class="q q-wet"></i>Heavy, wet</span><span><i class="q q-med"></i>Medium</span>
   <span><i class="q q-light"></i>Light</span><span><i class="q q-dry"></i>Dry powder</span>
@@ -459,6 +465,9 @@ const QUALITY_LEGEND = `<div class="q-legend">
 </div>
 <div class="q-legend">Powder quality:
   <span><i class="pq">${FLAKE.repeat(3)}</i>Excellent</span><span><i class="pq">${FLAKE.repeat(2)}</i>Good</span><span><i class="pq">${FLAKE}</i>Okay</span>
+</div>
+<div class="q-legend">Under the bars:
+  <span><i class="dflags">${ICON_RAIN}</i>Rain</span><span><i class="dflags">${ICON_MIX}</i>Rain/snow mix or changeover</span><span><i class="dflags">${ICON_WIND}</i>Gusts 45+ mph</span>
 </div>`;
 
 // Powder quality for a ski day: snow by first chair counts most, drier snow scores
@@ -1426,7 +1435,7 @@ function renderDays() {
         <span class="d-day"><b>${lbl.short === 'Today' || lbl.short === 'Tmw' ? lbl.short : lbl.wk}</b><small>${lbl.md}</small></span>
         <span class="d-icon">${icon(d)}</span>
         <span class="d-snow ${d.snow >= POWDER_DAY_IN ? 'big' : ''}">${fmtIn(d.snow)}</span>
-        <span class="d-type">${type ? `<span class="${type.cls}">${type.label}</span>` : d.rainIn >= 0.05 ? '<span class="t-rain">Rain</span>' : ''}${trendChip(d)}${agreeChip(d)}${windChip(d)}${rainChip(d)}${skyChip(d)}${crowdChip(d)}</span>
+        <span class="d-type">${type ? `<span class="${type.cls}">${type.label}</span>` : d.rainIn >= 0.05 ? '<span class="t-rain">Rain</span>' : ''}${trendChip(d)}${agreeChip(d)}${windChip(d)}${gustChip(d)}${rainChip(d)}${mixChip(d)}${skyChip(d)}${crowdChip(d)}</span>
         <span class="d-temp">${Math.round(d.hi)}° <small>${Math.round(d.lo)}°</small></span>
         <span class="d-wind">${compass(d.dir)} ${Math.round(d.wind)}<small> mph</small></span>
         <span class="d-chev">›</span>
@@ -1545,6 +1554,76 @@ function renderPowderRating() {
     const t = sc.querySelector('.is-today');
     if (t) sc.scrollLeft = t.offsetLeft - 2; // .pr-scroll is position: relative
   }
+}
+
+// Rain and snow by hour: each wet hour (≥ 0.1 mm of water) is snow, mix (25–70% of the water
+// as rain) or rain (> 70%), as in precipClass. A kind counts when it adds up to 1 mm (~0.04").
+function precipPhases(d) {
+  const hs = (d.hours || []).filter((h) => !h.empty && h.swe + h.rain >= 0.1);
+  const kindOf = (h) => { const s = h.rain / (h.rain + h.swe); return s > 0.7 ? 'rain' : s >= 0.25 ? 'mix' : 'snow'; };
+  const by = { snow: [], mix: [], rain: [] };
+  hs.forEach((h) => by[kindOf(h)].push(h));
+  const water = (list) => sum(list.map((h) => h.swe + h.rain));
+  const has = (k) => water(by[k]) >= 1;
+  const center = (list) => sum(list.map((h) => Date.parse(h.time + ':00Z') * (h.swe + h.rain))) / water(list);
+  let kind = null, at = [];
+  if (has('snow') && has('rain')) {
+    // Changeover: which came first, by the water-weighted middle of each.
+    const snowFirst = center(by.snow) < center(by.rain);
+    kind = snowFirst ? 'snow-to-rain' : 'rain-to-snow';
+    const later = snowFirst ? [...by.rain, ...by.mix] : by.snow;
+    const firstLater = later.filter((h) => !snowFirst || Date.parse(h.time + ':00Z') > center(by.snow)).sort((a, b) => (a.time < b.time ? -1 : 1))[0];
+    at = firstLater ? [firstLater] : later;
+  } else if (has('mix')) { kind = 'mix'; at = by.mix; } else if (has('rain')) { kind = 'rain'; at = by.rain; }
+  return { kind, at, by };
+}
+
+// "overnight", "in the afternoon", "overnight and through the day"... from where most of the water (or snow) fell.
+const PART_WORDS = { night: 'overnight', morning: 'in the morning', afternoon: 'in the afternoon', late: 'in the afternoon' };
+function whenPhrase(hours, d, amount = (h) => h.swe + h.rain) {
+  const by = {};
+  for (const h of hours) { const p = partOf(h, d) === 'late' ? 'afternoon' : partOf(h, d); by[p] = (by[p] || 0) + amount(h); }
+  const total = sum(Object.values(by));
+  if (!total) return '';
+  const main = ['night', 'morning', 'afternoon'].filter((p) => (by[p] || 0) >= 0.25 * total);
+  if (main.length === 1) return PART_WORDS[main[0]];
+  if (main.length === 3) return 'on and off all day';
+  if (main[0] === 'night') return main[1] === 'morning' ? 'overnight into the morning' : 'overnight and in the afternoon';
+  return 'during the day';
+}
+
+// Day flags: rain, a rain/snow mix or changeover, and gusts of 45+ mph at any hour of the day.
+const GUST_FLAG_MPH = 45;
+function dayFlags(d) {
+  const ph = precipPhases(d);
+  const flags = [];
+  if (d.rainIn >= 0.05 && (d.snow < 1 || ph.kind === 'rain')) flags.push({ key: 'rain', label: 'Rain', say: `rain, ${d.rainIn.toFixed(2)}" of water` });
+  else if (ph.kind && ph.kind !== 'rain') {
+    const label = ph.kind === 'snow-to-rain' ? 'Snow to rain' : ph.kind === 'rain-to-snow' ? 'Rain to snow' : 'Rain/snow mix';
+    flags.push({ key: 'mix', label, kind: ph.kind, say: `${label.toLowerCase()} ${whenPhrase(ph.at, d)}` });
+  }
+  if (d.gust >= GUST_FLAG_MPH) flags.push({ key: 'gust', label: `Gusts ${GUST_FLAG_MPH}+`, say: `gusts to ${Math.round(d.gust)} mph` });
+  return flags;
+}
+const flagsSay = (d) => dayFlags(d).map((f) => `, ${f.say}`).join('');
+function flagsMark(d) {
+  const f = dayFlags(d);
+  if (!f.length) return '';
+  const say = f.map((x) => x.say[0].toUpperCase() + x.say.slice(1)).join('; ');
+  return `<span class="dflags" title="${say}">${f.map((x) => FLAG_ICONS[x.key]).join('')}</span>`;
+}
+// Daily list chips. Rain is already the row's "Rain" label or rainChip, and lift-hour wind
+// holds are windChip, so these only add a mix/changeover and gusts outside that.
+function mixChip(d) {
+  const f = dayFlags(d).find((x) => x.key === 'mix');
+  if (!f) return '';
+  const ico = f.kind === 'rain-to-snow' ? '🌧→🌨' : f.kind === 'snow-to-rain' ? '🌨→🌧' : '🌨🌧';
+  return `<span class="chip rain-line" title="${f.say[0].toUpperCase() + f.say.slice(1)} at this elevation">${ico} ${f.kind === 'mix' ? 'Mix' : f.label}</span>`;
+}
+function gustChip(d) {
+  const f = dayFlags(d).find((x) => x.key === 'gust');
+  if (!f || windHold(d)) return '';
+  return `<span class="chip wind-hold" title="Gusts to ${Math.round(d.gust)} mph at some point in the day (${Math.round(liftGust(d))} mph during lift hours)">💨 ${f.label}</span>`;
 }
 
 // ---------- lift-hours chart ----------
