@@ -180,7 +180,7 @@ function processModels(data, nowKey, calib) {
       const ws = get('wind_speed_10m', m.id, i), wg = get('wind_gusts_10m', m.id, i), fz = get('freezing_level_height', m.id, i);
       if (ws != null) pmx.w[m.id] = ws;
       if (wg != null) pmx.g[m.id] = wg;
-      if (fz != null) pmx.sl[m.id] = mToFt(fz) - SNOW_BELOW_FREEZE_FT;
+      if (fz != null) pmx.sl[m.id] = Math.max(0, mToFt(fz) - SNOW_BELOW_FREEZE_FT); // a snow level below sea level reads as 0′
       if (m.ref) continue; // reference-only models don't feed the blend
 
       const w = m.weight(lead) * (cal?.weight ?? 1);
