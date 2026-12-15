@@ -1395,6 +1395,7 @@ function dayDetail(d, lead) {
       <td>${Math.round(h.rh)}%</td><td>${Math.round(h.cloud)}%</td><td>${h.freezeFt ? (Math.round((h.freezeFt - 1000) / 100) * 100).toLocaleString() : ''}</td></tr>`;
   }).join('');
   return `<div class="detail">
+    <p class="d-summary">${daySummary(d)}</p>
     <dl>
       <dt>Before lifts open</dt><dd>${fmtIn(d.overnight)}</dd>
       <dt>While lifts open</dt><dd>${fmtIn(d.lifts)}</dd>
@@ -1439,6 +1440,7 @@ function renderDays() {
         <span class="d-temp">${Math.round(d.hi)}° <small>${Math.round(d.lo)}°</small></span>
         <span class="d-wind">${compass(d.dir)} ${Math.round(d.wind)}<small> mph</small></span>
         <span class="d-chev">›</span>
+        <span class="d-sum">${daySummary(d)}</span>
       </button>
       ${open ? dayDetail(d, i) : ''}
     </div>`;
@@ -1624,6 +1626,56 @@ function gustChip(d) {
   const f = dayFlags(d).find((x) => x.key === 'gust');
   if (!f || windHold(d)) return '';
   return `<span class="chip wind-hold" title="Gusts to ${Math.round(d.gust)} mph at some point in the day (${Math.round(liftGust(d))} mph during lift hours)">💨 ${f.label}</span>`;
+}
+
+// One or two plain sentences for a ski day, from its own numbers (no AI): when and how much
+// snow, its type, rain or a mix, then sky, wind and the high. Kept to about 30 words.
+const TYPE_WORDS = { 't-wet': 'heavy and wet', 't-med': 'medium density', 't-light': 'light', 't-dry': 'light and dry' };
+function skyWord(cloud) {
+  if (cloud == null) return '';
+  return cloud < 20 ? 'sunny' : cloud < 45 ? 'mostly sunny' : cloud < 75 ? 'partly cloudy' : cloud < 90 ? 'mostly cloudy' : 'cloudy';
+}
+function daySummary(d, days = state.days) {
+  const first = [], second = [];
+  const snow = d.snow, night = d.overnight, lifts = d.lifts;
+  const ph = precipPhases(d);
+  const line = d.snowLevel != null && typeof resort === 'function' && resort() ? rainLine(d) : null;
+  const where = line ? (line.toTop ? ', even up top' : ` below ${levelLabel(d.snowLevel)}`) : '';
+  if (snow >= 0.5) {
+    const light = snow < 1 ? 'Light snow' : 'Snow';
+    let s;
+    if (ph.kind === 'rain-to-snow') s = `Rain turning to snow ${whenPhrase(ph.at, d)}${where}, about ${fmtIn(snow)}${night >= 0.5 && lifts >= 0.5 ? ` (${fmtIn(night)} by first chair)` : ''}`;
+    else if (night >= 0.7 * snow) s = `${light} ${lifts >= 0.1 ? 'mostly ' : ''}overnight, about ${fmtIn(night)} by first chair`;
+    else if (lifts >= 0.7 * snow) {
+      const when = whenPhrase(dayParts(d).morning.concat(dayParts(d).afternoon, dayParts(d).late), d, (h) => h.snow);
+      s = `${light} ${when === 'in the morning' || when === 'in the afternoon' ? when : 'during lift hours'}, about ${fmtIn(lifts)}`;
+    } else s = `${light} overnight and during the day, about ${fmtIn(snow)} (${fmtIn(night)} by first chair)`;
+    if (snow >= 1 && d.slr) s += `, ${TYPE_WORDS[snowType(d.slr).cls]}`;
+    first.push(s + '.');
+  } else if (snow >= 0.1) first.push('A few flurries, under half an inch.');
+
+  if (ph.kind === 'snow-to-rain') first.push(`${snow >= 0.5 ? 'Turning to rain' : 'Snow turning to rain'} ${whenPhrase(ph.at, d)}${where}.`);
+  else if (ph.kind === 'rain-to-snow' && snow < 0.5) first.push(`Rain turning to snow ${whenPhrase(ph.at, d)}${where}.`);
+  else if (ph.kind === 'mix') first.push(`Rain and snow mixed ${whenPhrase(ph.at, d)}${where}.`);
+  else if (ph.kind === 'rain' && d.rainIn >= 0.05) first.push(`Rain ${whenPhrase(ph.at, d)}${where}, about ${d.rainIn < 0.1 ? d.rainIn.toFixed(2) : d.rainIn.toFixed(1)}" of water.`);
+
+  // Sky only when the lifts aren't running in snow or rain (that already says it).
+  const wetLifts = lifts >= 0.5 || sum(dayParts(d).morning.concat(dayParts(d).afternoon, dayParts(d).late).map((h) => h.rain)) >= 1.27;
+  const sky = skyOf(d, days)?.key === 'bluebird' ? 'bluebird' : skyWord(d.cloud);
+  const g = liftGust(d);
+  const wind = g >= 30 ? `gusts to ${Math.round(g)} mph` : d.wind < 10 ? 'light winds' : `winds around ${Math.round(d.wind)} mph`;
+  const high = `high ${Math.round(d.hi)}°F`;
+  const dry = !first.length;
+  if (dry) second.push(sky ? `Dry and ${sky}` : 'Dry');
+  else if (!wetLifts && sky) second.push(sky[0].toUpperCase() + sky.slice(1));
+  second.push(wind, high);
+  const join = (two) => (first.join(' ') + ' ' + (two.length ? two.join(', ').replace(/^./, (c) => c.toUpperCase()) + '.' : '')).trim();
+  let out = join(second);
+  // Over ~30 words: drop the sky, then a calm wind.
+  const words = (t) => t.split(/\s+/).length;
+  if (words(out) > 30 && !dry && second.length > 2) { second.shift(); out = join(second); }
+  if (words(out) > 30 && g < 30) { second.splice(second.indexOf(wind), 1); out = join(second); }
+  return out;
 }
 
 // ---------- lift-hours chart ----------

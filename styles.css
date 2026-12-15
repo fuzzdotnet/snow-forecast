@@ -1390,6 +1390,10 @@ button.gl-best { cursor: pointer; transition: border-color 0.12s; }
 .bars .dflags { flex-direction: column; height: auto; }
 .q-legend .dflags { margin: 0 2px 0 0; }
 
+/* Daily rows: one plain-language line under each day; the open day shows it in its details. */
+.dmain > .d-sum { grid-column: 2 / -2; font-size: var(--fs-xs); color: var(--muted); line-height: 1.4; margin-top: -4px; }
+.drow.open .d-sum { display: none; }
+.d-summary { margin: 0 0 var(--s3); font-size: var(--fs-md); line-height: 1.5; max-width: 70ch; }
 .detail dd.pt-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 12px; }
 .pt { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .pt small { color: var(--muted); font-weight: 400; font-size: var(--fs-xs); }
@@ -1418,5 +1422,6 @@ button.pr-col { cursor: pointer; }
 .pr-note { margin: var(--s2) 0 0; }
 
 @media (max-width: 620px) {
+  .dmain > .d-sum { grid-column: 2 / -1; margin-top: 0; }
   .pr-labels { padding-right: 6px; }
 }
