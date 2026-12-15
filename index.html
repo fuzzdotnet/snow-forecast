@@ -131,7 +131,12 @@
 
     <!-- Models -->
     <section class="card resort-only" data-tab="models">
-      <div class="card-head"><h2>Forecast range</h2><span class="hint">Running snow total by model · shaded = likely range</span></div>
+      <div class="card-head"><h2>Forecast range</h2>
+        <div class="seg range-seg" id="rangeSeg" role="group" aria-label="Chart shows">
+          <button data-kind="snow">Snow</button><button data-kind="t">Temp</button><button data-kind="w">Wind</button><button data-kind="g">Gusts</button><button data-kind="sl">Snow level</button>
+        </div>
+      </div>
+      <p class="hint range-hint" id="rangeHint">Running snow total by model · shaded = likely range</p>
       <div id="range" class="chart range-chart"></div>
     </section>
 

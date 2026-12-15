@@ -108,7 +108,9 @@ function saveForecast(id, elev, f) {
   const key = savedKey(id, elev), at = f.offline ? f.savedAt : Date.now();
   const savedAt = (k) => { try { return JSON.parse(localStorage.getItem(k)).savedAt || 0; } catch { return 0; } };
   if (!at || (f.offline && savedAt(key) >= at)) return;
-  const json = JSON.stringify({ days: f.days, ens: f.ens, savedAt: at });
+  // Per-model weather (h.pmx, the Models tab's Temp/Wind/Gusts/Snow level chart) is left out:
+  // it would about double the save, and the chart says it's loading until fresh data arrives.
+  const json = JSON.stringify({ days: f.days, ens: f.ens, savedAt: at }, (k, v) => (k === 'pmx' ? undefined : v));
   const othersOldestFirst = () => Object.keys(localStorage).filter((k) => k.startsWith(`fc${SAVED_VERSION}:`) && k !== key)
     .map((k) => [k, savedAt(k)]).sort((a, b) => a[1] - b[1]).map(([k]) => k);
   try {
@@ -1603,6 +1605,8 @@ async function loadRunTrend() {
 // ---------- forecast range (cumulative snowfall by model) ----------
 
 function renderRange() {
+  syncRangeSeg();
+  if (rangeKind !== 'snow') return renderRangeWeather(rangeKind);
   const up = upcoming().slice(0, 15);
   if (!up.length) { $('range').innerHTML = ''; return; }
   const W = 720, H = 240, padL = 34, padR = 12, top = 14, bottom = 30;
@@ -1636,6 +1640,120 @@ function renderRange() {
   const legend = [{ name: 'Blend', v: blend.at(-1), cls: 'blend' }, ...lines.map((l) => ({ name: l.m.name, v: l.pts.at(-1), color: MODEL_COLORS[l.m.id], ref: l.m.ref }))]
     .sort((a, b) => b.v - a.v)
     .map((l) => `<span class="${l.ref ? 'muted' : ''}"><i class="mline ${l.cls || ''} ${l.ref ? 'ref' : ''}" ${l.color ? `style="border-color:${l.color}"` : ''}></i>${l.name} <b>${fmtIn(l.v)}</b></span>`).join('');
+  $('range').innerHTML = s + `</svg><div class="q-legend range-legend">${legend}</div>`;
+}
+
+// The same card can show each model's temperature, wind, gusts or snow level instead of snow.
+// Values come from h.pmx (core.js processModels), which saved forecasts leave out.
+const RANGE_KINDS = {
+  snow: { hint: 'Running snow total by model · shaded = likely range' },
+  t: { hint: 'Temperature by model, every 3 hours · thick line = blend · dashed = 32°F', blend: (h) => h.tempF, agg: 'avg', unit: '°' },
+  w: { hint: 'Average wind by model, every 3 hours (mph) · thick line = blend', blend: (h) => h.wind, agg: 'avg', unit: ' mph' },
+  g: { hint: 'Strongest gust by model in each 3 hours (mph) · thick line = blend', blend: (h) => h.gust, agg: 'max', unit: ' mph' },
+  sl: { hint: 'Snow level by model, every 3 hours: rain below the line, snow above · dashed = base and summit', blend: (h) => (h.freezeFt == null ? null : h.freezeFt - SNOW_BELOW_FREEZE_FT), agg: 'avg', unit: '′' },
+};
+let rangeKind = RANGE_KINDS[store.get('rangeKind')] ? store.get('rangeKind') : 'snow';
+function syncRangeSeg() {
+  document.querySelectorAll('#rangeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.kind === rangeKind));
+  $('rangeHint').textContent = RANGE_KINDS[rangeKind].hint;
+}
+$('rangeSeg').addEventListener('click', (e) => {
+  const k = e.target.closest('button')?.dataset.kind;
+  if (!k || k === rangeKind || !RANGE_KINDS[k]) return;
+  rangeKind = k;
+  store.set('rangeKind', k);
+  renderRange();
+});
+const fmtFt = (ft) => `${Math.round(ft / 100) * 100 >= 1000 ? (Math.round(ft / 100) / 10).toLocaleString() + 'k' : Math.round(ft / 100) * 100}′`;
+const fmtKind = (kind, v) => (v == null ? '–' : kind === 'sl' ? fmtFt(v) : `${Math.round(v)}${RANGE_KINDS[kind].unit}`);
+
+// 3-hour points over the next 15 days: { time, date, hour, blend, models: { id: v } }.
+function rangeWeatherPoints(kind) {
+  const now = nowLocalHour(resort().tz), K = RANGE_KINDS[kind];
+  // From the start of the current 3-hour block on.
+  const from = `${now.slice(0, 11)}${String(Math.floor(+now.slice(11, 13) / 3) * 3).padStart(2, '0')}:00`;
+  const hours = upcoming().slice(0, 15).flatMap((d) => d.hours).filter((h) => h.time >= from);
+  const bins = new Map();
+  for (const h of hours) {
+    const key = `${h.date}T${Math.floor(h.hour / 3)}`;
+    if (!bins.has(key)) bins.set(key, []);
+    bins.get(key).push(h);
+  }
+  const agg = (vals) => (vals.length ? (K.agg === 'max' ? Math.max(...vals) : sum(vals) / vals.length) : null);
+  return [...bins.values()].map((hs) => {
+    const models = {};
+    for (const m of MODELS) {
+      const vals = hs.map((h) => h.pmx?.[kind]?.[m.id]).filter((v) => v != null);
+      if (vals.length) models[m.id] = agg(vals);
+    }
+    return { time: hs[0].time, date: hs[0].date, hour: hs[0].hour, blend: agg(hs.map(K.blend).filter((v) => v != null)), models };
+  });
+}
+
+function renderRangeWeather(kind) {
+  const up = upcoming();
+  if (!up.length) { $('range').innerHTML = ''; return; }
+  // A forecast restored from this device's save has no per-model weather; a fresh one is on its way.
+  if (!up.slice(0, 15).flatMap((d) => d.hours).some((h) => h.pmx)) {
+    $('range').innerHTML = `<p class="hint range-wait">${state.refreshing ? 'Loading model details…' : 'Model details come with a fresh forecast. Tap refresh to load them.'}</p>`;
+    return;
+  }
+  const pts = rangeWeatherPoints(kind);
+  if (pts.length < 2) { $('range').innerHTML = ''; return; }
+  const r = resort(), K = RANGE_KINDS[kind];
+  const W = 720, H = 240, padL = 42, padR = 12, top = 14, bottom = 30, n = pts.length;
+  const x = (i) => padL + ((W - padL - padR) * (i + 0.5)) / n;
+  const lines = MODELS.map((m) => ({ m, vals: pts.map((p) => p.models[m.id] ?? null) })).filter((l) => l.vals.some((v) => v != null));
+  const blend = pts.map((p) => p.blend);
+  const all = [...blend, ...lines.flatMap((l) => l.vals)].filter((v) => v != null);
+  const elevFt = { base: mToFt(r.elevations.base), mid: mToFt(r.elevations.mid), summit: mToFt(r.elevations.summit) };
+  let lo, hi, step;
+  if (kind === 't') {
+    lo = Math.min(...all, 32); hi = Math.max(...all, 32);
+    step = hi - lo > 60 ? 20 : 10;
+  } else if (kind === 'sl') {
+    lo = Math.max(0, Math.min(...all, elevFt.base)); hi = Math.max(...all, elevFt.summit);
+    step = [500, 1000, 2000, 2500, 5000].find((st) => (hi - lo) / st <= 6) ?? 5000;
+  } else {
+    lo = 0; hi = Math.max(10, ...all);
+    step = [5, 10, 20, 25, 50].find((st) => hi / st <= 5) ?? 50;
+  }
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  if (hi === lo) hi = lo + step;
+  const y = (v) => top + (H - top - bottom) * (1 - (v - lo) / (hi - lo));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${K.hint}">`;
+  for (let v = lo; v <= hi + 1e-9; v += step) s += `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/><text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${kind === 'sl' ? fmtFt(v) : `${v}${kind === 't' ? '°' : ''}`}</text>`;
+  // Day separators at midnight, the day's name at its middle.
+  const starts = pts.map((p, i) => (i === 0 || p.date !== pts[i - 1].date ? i : -1)).filter((i) => i >= 0);
+  starts.forEach((a, k) => {
+    const b = (starts[k + 1] ?? n) - 1, x0 = x(a) - (W - padL - padR) / n / 2;
+    if (a > 0) s += `<line class="day-sep" x1="${x0}" x2="${x0}" y1="${top}" y2="${H - bottom}"/>`;
+    if (b - a >= 3) s += `<text x="${(x(a) + x(b)) / 2}" y="${H - 12}" text-anchor="middle">${dayLabel(pts[a].date, state.todayStr).short}</text>`;
+  });
+  if (kind === 't') s += `<line class="ref-line freeze" x1="${padL}" x2="${W - padR}" y1="${y(32)}" y2="${y(32)}"/><text class="ref-lbl freeze-lbl" x="${W - padR - 2}" y="${y(32) - 4}" text-anchor="end">32°</text>`;
+  if (kind === 'sl') {
+    for (const k of ['base', 'mid', 'summit']) {
+      if (k === 'mid' && state.elev !== 'mid') continue;
+      const v = elevFt[k];
+      s += `<line class="ref-line ${k === state.elev ? 'on' : ''}" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/><text class="ref-lbl ${k === state.elev ? 'on' : ''}" x="${W - padR - 2}" y="${y(v) - 4}" text-anchor="end">${k[0].toUpperCase() + k.slice(1)} ${fmtFt(v)}</text>`;
+    }
+  }
+  // Lines break where a model has no data (past the end of its range).
+  const path = (vals) => vals.map((v, i) => (v == null ? '' : `${i && vals[i - 1] != null ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)).join('');
+  const span = (vals) => { const v = vals.filter((x) => x != null); return v.length ? [Math.min(...v), Math.max(...v)] : null; };
+  for (const l of lines) {
+    const [a, b] = span(l.vals);
+    s += `<path class="m-line ${l.m.ref ? 'ref' : ''}" style="stroke:${MODEL_COLORS[l.m.id]}" d="${path(l.vals)}"><title>${l.m.name}: ${fmtKind(kind, a)} to ${fmtKind(kind, b)}</title></path>`;
+  }
+  s += `<path class="blend-line" d="${path(blend)}"/>`;
+  // Legend: wind and gusts give each model's peak; temperature and snow level its low to high.
+  const val = (vals) => {
+    const sp = span(vals);
+    if (!sp) return '–';
+    return kind === 'w' || kind === 'g' ? `peak ${fmtKind(kind, sp[1])}` : `${fmtKind(kind, sp[0])} to ${fmtKind(kind, sp[1])}`;
+  };
+  const legend = [{ name: 'Blend', v: val(blend), cls: 'blend' }, ...lines.map((l) => ({ name: l.m.name, v: val(l.vals), color: MODEL_COLORS[l.m.id], ref: l.m.ref }))]
+    .map((l) => `<span class="${l.ref ? 'muted' : ''}"><i class="mline ${l.cls || ''} ${l.ref ? 'ref' : ''}" ${l.color ? `style="border-color:${l.color}"` : ''}></i>${l.name} <b>${l.v}</b></span>`).join('');
   $('range').innerHTML = s + `</svg><div class="q-legend range-legend">${legend}</div>`;
 }
 
