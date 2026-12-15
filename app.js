@@ -1390,7 +1390,7 @@ function dayDetail(d, lead) {
       <dt>Before lifts open</dt><dd>${fmtIn(d.overnight)}</dd>
       <dt>While lifts open</dt><dd>${fmtIn(d.lifts)}</dd>
       ${r ? `<dt>Could be</dt><dd>${fmtRange(r.lo, r.hi)}${conf ? ` · ${conf.toLowerCase()} confidence` : ''}</dd>` : ''}
-      ${powderQuality(d) ? `<dt>Powder quality</dt><dd><span class="pq">${flakesHTML(powderQuality(d).flakes)}</span> ${powderQuality(d).label}</dd>` : ''}
+      ${powderTimesHTML(d)}
       ${d.pop != null ? `<dt>Chance of precip</dt><dd>${d.pop}%</dd>` : ''}
       ${trendOf(d) ? `<dt>Forecast trend</dt><dd>${trendText(trendOf(d))}</dd>` : ''}
       ${agreementOf(d) ? `<dt>Models showing snow</dt><dd>${agreementOf(d).agree} of ${agreementOf(d).total}</dd>` : ''}
@@ -1441,7 +1441,110 @@ function selectDay(date, scroll) {
   state.selected = state.selected === date && !scroll ? null : date;
   renderDays();
   renderSnowSummary();
+  renderPowderRating();
   if (scroll && state.selected) document.querySelector(`.drow[data-date="${date}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ---------- powder by time of day, day summaries, snowmaking, day flags ----------
+// All worked out from the ski day's own hours with fixed rules (no extra requests).
+
+// A ski day's hours by when they fall. Like the rest of the page, an hour counts at its
+// time stamp: night = 4 pm the day before to 9 am, morning = 9 am to noon,
+// midday-to-3 = noon to 3 pm, late = 3 pm until lifts close.
+const NOON = 12, MID_AFTERNOON = 15;
+function partOf(h, d) {
+  if (h.date !== d.date || h.hour < LIFTS_OPEN) return 'night';
+  if (h.hour < NOON) return 'morning';
+  return h.hour < MID_AFTERNOON ? 'afternoon' : 'late';
+}
+function dayParts(d) {
+  const parts = { night: [], morning: [], afternoon: [], late: [] };
+  for (const h of d.hours || []) if (!h.empty) parts[partOf(h, d)].push(h);
+  return parts;
+}
+
+// Powder by time of day. Each period counts the snow that fell since the one before at full
+// weight and earlier snow at a share, since it gets skied off (first chair: everything since
+// 4 pm; midday: 9–noon plus half the night's; afternoon: noon–3 plus half the morning's and a
+// quarter of the night's). Same dryness, wind and thresholds as powderQuality, so on a typical
+// overnight storm the first-chair rating matches the day's. Rain on the snow knocks it down.
+const POWDER_PERIODS = [
+  { key: 'first', label: 'First chair', at: '9 am', since: '4 pm', weights: { night: 1 } },
+  { key: 'midday', label: 'Midday', at: 'noon', since: '9 am', weights: { night: 0.5, morning: 1 } },
+  { key: 'afternoon', label: 'Afternoon', at: '3 pm', since: 'noon', weights: { night: 0.25, morning: 0.5, afternoon: 1 } },
+];
+const POWDER_LEVELS = [null,
+  { key: 'okay', label: 'Okay', flakes: 1 }, { key: 'good', label: 'Good', flakes: 2 }, { key: 'excellent', label: 'Excellent', flakes: 3 }];
+const dryFactor = (slr) => (!slr ? 1 : slr >= 15 ? 1.25 : slr >= 11.5 ? 1.1 : slr >= 8 ? 1 : 0.7);
+const windFactor = (gust) => (gust >= 40 ? 0.7 : gust >= 30 ? 0.85 : 1);
+function periodPowder(d, p, parts = dayParts(d)) {
+  let snow = 0, swe = 0, rain = 0, gust = 0, fresh = 0;
+  for (const [part, w] of Object.entries(p.weights)) {
+    for (const h of parts[part]) {
+      snow += w * h.snow; swe += w * h.swe; rain += w * h.rain;
+      gust = Math.max(gust, h.gust ?? 0); // wind since 4 pm packs every layer still lying there
+      if (w === 1) fresh += h.snow;
+    }
+  }
+  const slr = swe > 0.25 ? snow / mmToIn(swe) : d.slr;
+  const score = snow * dryFactor(slr) * windFactor(gust);
+  let level = score >= 6 ? 3 : score >= 3 ? 2 : score >= 1 ? 1 : 0;
+  // Rain share of the water (as in precipClass): mostly rain drops two levels, a mix or
+  // more than a trace of rain (0.05") drops one. Anything under 0.25 mm is ignored.
+  const rainShare = swe + rain > 0 ? rain / (swe + rain) : 0;
+  const wet = rain < 0.25 ? 0 : rainShare > 0.7 ? 2 : rainShare >= 0.25 || rain >= 1.27 ? 1 : 0;
+  level = Math.max(0, level - wet);
+  return { ...p, q: POWDER_LEVELS[level], fresh, gust, wet, score };
+}
+const powderTimes = (d) => { const parts = dayParts(d); return POWDER_PERIODS.map((p) => periodPowder(d, p, parts)); };
+function periodSay(r) {
+  const why = r.wet ? (r.wet > 1 ? ', rain on the snow' : ', some rain or mix') : r.q && r.gust >= 30 ? `, gusts to ${Math.round(r.gust)} mph` : '';
+  return `${r.label}: ${r.q ? r.q.label : 'no fresh powder'} · ${fmtIn(r.fresh)} since ${r.since}${why}`;
+}
+
+// Day detail line: the three periods, or nothing on a day with no powder at any time.
+function powderTimesHTML(d) {
+  const times = powderTimes(d);
+  if (!times.some((r) => r.q) && !powderQuality(d)) return '';
+  const item = (r) => `<span class="pt" title="${periodSay(r)}"><small>${r.label}</small> ${r.q ? `<span class="pq">${flakesHTML(r.q.flakes)}</span> ${r.q.label}` : '<span class="muted">–</span>'}</span>`;
+  return `<dt>Powder by time</dt><dd class="pt-list">${times.map(item).join('')}</dd>`;
+}
+
+// The Daily tab's grid: First chair / Midday / Afternoon by day, past days (model estimates)
+// then the next 15. Scrolls sideways on phones, starting at today.
+function renderPowderRating() {
+  const el = $('powderRating');
+  if (!el || !state.days.length) return;
+  const old = el.querySelector('.pr-scroll');
+  // Keep where it was scrolled, unless it was hidden (another tab) or shows another mountain or elevation.
+  const keep = old && old.clientWidth > 0 && old.dataset.resort === state.resortId && old.dataset.elev === state.elev ? old.scrollLeft : null;
+  const ti = todayIndex();
+  const days = state.days.slice(0, (ti < 0 ? 0 : ti) + 15);
+  const cols = days.map((d) => {
+    const past = d.date < state.todayStr;
+    const lbl = dayLabel(d.date, state.todayStr);
+    const times = powderTimes(d);
+    const cells = times.map((r) => `<span class="pr-cell" title="${periodSay(r)}">${r.q ? `<span class="pq">${flakesHTML(r.q.flakes)}</span>` : '<i class="pr-none"></i>'}</span>`).join('');
+    const say = `${lbl.long}${past ? ' (past, model estimate)' : ''}: ${times.map((r) => `${r.label.toLowerCase()} ${r.q ? r.q.label.toLowerCase() : 'none'}`).join(', ')}`;
+    const tag = past ? 'span' : 'button';
+    return `<${tag} class="pr-col${past ? ' past' : ''}${d.date === state.todayStr ? ' is-today' : ''}${d.date === state.selected ? ' sel' : ''}" data-date="${d.date}" ${past ? 'role="group" ' : ''}aria-label="${say}"${past ? ' title="Past day: model estimate"' : ''}>
+      <span class="pr-head"><span class="b-wk ${lbl.weekend ? 'wknd' : ''}">${lbl.weekend ? lbl.wk.slice(0, 2) : lbl.wk[0]}</span><span class="b-dt ${lbl.weekend ? 'wknd' : ''} ${d.date === state.todayStr ? 'today' : ''}">${+d.date.slice(8)}</span></span>
+      ${cells}
+    </${tag}>`;
+  }).join('');
+  const hasPast = days.some((d) => d.date < state.todayStr);
+  el.innerHTML = `<div class="pr">
+      <div class="pr-labels" aria-hidden="true"><span class="pr-head"></span>${POWDER_PERIODS.map((p) => `<span class="pr-lbl">${p.label}<small>${p.at}</small></span>`).join('')}</div>
+      <div class="pr-scroll" data-resort="${state.resortId}" data-elev="${state.elev}"><div class="pr-cols">${cols}</div></div>
+    </div>
+    <p class="hint pr-note">Fresh, untracked snow at each time: everything since 4 pm by first chair; by midday and afternoon earlier snow counts for less because it gets skied off. Drier snow rates higher; wind and rain rate lower.${hasPast ? ' Dimmed days are past: model estimates, not measured.' : ''}</p>`;
+  el.querySelectorAll('button.pr-col').forEach((b) => b.addEventListener('click', () => selectDay(b.dataset.date, true)));
+  const sc = el.querySelector('.pr-scroll');
+  if (keep != null) sc.scrollLeft = keep;
+  else if (sc.scrollWidth > sc.clientWidth) {
+    const t = sc.querySelector('.is-today');
+    if (t) sc.scrollLeft = t.offsetLeft - 2; // .pr-scroll is position: relative
+  }
 }
 
 // ---------- lift-hours chart ----------
@@ -1775,6 +1878,7 @@ function renderResort() {
   renderRightNow();
   renderSnowReport();
   renderDays();
+  renderPowderRating();
   renderHourly();
   renderChart();
   renderRange();
@@ -3239,6 +3343,7 @@ function applyTab() {
   });
   if (state.view !== 'resort') return;
   if (state.tab === 'summary' && state.days.length) renderSnowSummary(); // strip needs to be visible to scroll
+  if (state.tab === 'daily' && state.days.length) renderPowderRating(); // same for the powder grid
   if (state.tab === 'mountain') { showTrailMap(); loadAvalanche(); }
   if (state.tab === 'history') showHistory();
   if (state.tab === 'models') loadRunTrend();

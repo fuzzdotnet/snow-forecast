@@ -1380,3 +1380,37 @@ button.gl-best { cursor: pointer; transition: border-color 0.12s; }
 .about-list { list-style: none; padding: 0; margin: 0 0 var(--s3); display: grid; gap: 6px; }
 .about-pass .pass { margin-right: 4px; }
 .about-credit { margin-top: var(--s3); }
+
+/* ============================================================
+   Powder by time of day, day summaries, snowmaking, day flags
+   ============================================================ */
+.detail dd.pt-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 12px; }
+.pt { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.pt small { color: var(--muted); font-weight: 400; font-size: var(--fs-xs); }
+
+/* Powder rating: labels stay put, day columns scroll sideways on phones. */
+.pr { display: flex; align-items: stretch; }
+.pr-labels { flex: none; display: flex; flex-direction: column; padding-right: var(--s2); }
+.pr-scroll { position: relative; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; padding-bottom: var(--s1); }
+.pr-cols { display: flex; gap: 2px; min-width: 100%; width: max-content; }
+.pr-col { position: relative; flex: 1 0 34px; display: flex; flex-direction: column; align-items: stretch; background: none; border: 0; padding: 0; border-radius: var(--r-sm); color: inherit; font: inherit; }
+button.pr-col { cursor: pointer; }
+@media (hover: hover) { button.pr-col:hover { background: var(--panel-2); } }
+.pr-col.sel { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); }
+.pr-col.past { opacity: 0.5; }
+.pr-col.past + .pr-col:not(.past) { margin-left: 7px; }
+.pr-col.past + .pr-col:not(.past)::before { content: ''; position: absolute; left: -5px; top: 4px; bottom: 0; border-left: 1px dashed var(--line); }
+.pr-head { height: 38px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pr-head .b-wk { margin-top: 0; }
+.pr-cell, .pr-lbl { height: 32px; display: flex; align-items: center; border-top: 1px solid var(--line); }
+.pr-cell { justify-content: center; }
+.pr-cell .pq { margin: 0; }
+.pr-cell .pq svg { width: 10px; height: 10px; }
+.pr-none { display: block; width: 4px; height: 4px; border-radius: 50%; background: var(--line); }
+.pr-lbl { flex-direction: column; align-items: flex-start; justify-content: center; font-size: var(--fs-xs); font-weight: 600; line-height: 1.15; white-space: nowrap; }
+.pr-lbl small { color: var(--muted); font-weight: 400; }
+.pr-note { margin: var(--s2) 0 0; }
+
+@media (max-width: 620px) {
+  .pr-labels { padding-right: 6px; }
+}
