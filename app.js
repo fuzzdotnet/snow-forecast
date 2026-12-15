@@ -1564,6 +1564,7 @@ function renderModels() {
       .map(([m, cells]) => row(`<i class="mdot" style="background:${MODEL_COLORS[m.id]}"></i>${m.name}`, m.note, cells, m.ref ? 'ref' : '', trend[m.id] ?? null)),
   ];
   $('models').innerHTML = `<table class="ptable">${head}${rows.join('')}</table>`;
+  renderRuns();
 }
 
 // How each model's next-7-day snow changed since its run 24 hours earlier. The
@@ -1575,7 +1576,7 @@ async function loadRunTrend() {
   if (runTrend?.resortId === r.id && runTrend.elev === elev) return;
   const ids = MODELS.map((m) => m.id);
   const q = new URLSearchParams({
-    latitude: r.lat, longitude: r.lon, elevation: r.elevations[elev], hourly: 'snowfall,snowfall_previous_day1',
+    latitude: r.lat, longitude: r.lon, elevation: r.elevations[elev], hourly: 'snowfall,snowfall_previous_day1,snowfall_previous_day2',
     models: ids.join(','), forecast_days: 7, timezone: r.tz,
   });
   try {
@@ -1596,10 +1597,70 @@ async function loadRunTrend() {
       const f = curRaw >= 0.5 ? ourTotal / curRaw : (10 / 7) / 2.54;
       delta[id] = ourTotal - prevRaw * f;
     }
+    const runs = lastRuns(h, ids, ours, now);
     if (r.id !== state.resortId) return;
-    runTrend = { resortId: r.id, elev, delta };
+    runTrend = { resortId: r.id, elev, delta, runs };
     renderModels();
-  } catch (e) { console.warn('Previous runs unavailable', e); }
+  } catch (e) {
+    console.warn('Previous runs unavailable', e);
+    runsFailed = `${r.id}:${elev}`;
+    renderRuns();
+  }
+}
+
+// Each model's next-7-day snow as forecast by its run now, 24 h ago and 48 h ago, over the same
+// valid hours, in our calibrated inches (same conversion as the "vs. yesterday" change).
+// A model whose run from 48 h ago doesn't reach far enough (HRRR, or the end of a 7-day model)
+// compares only its last two runs. h: the previous-runs API's hourly block; ours: time -> hour.
+// Returns { modelId: { d2, d1, now, hours } } with d2 null when only two runs line up.
+function lastRuns(h, ids, ours, now) {
+  const out = {};
+  for (const id of ids) {
+    const cur = h[`snowfall_${id}`], p1 = h[`snowfall_previous_day1_${id}`], p2 = h[`snowfall_previous_day2_${id}`];
+    if (!cur || !p1) continue;
+    const tally = (useP2) => {
+      let c = 0, a = 0, b = 0, ourTotal = 0, n = 0;
+      h.time.forEach((t, i) => {
+        if (t < now || cur[i] == null || p1[i] == null || (useP2 && p2?.[i] == null)) return;
+        c += cur[i]; a += p1[i]; b += useP2 ? p2[i] : 0; ourTotal += ours[t]?.perModel[id] ?? 0; n++;
+      });
+      const f = c >= 0.5 ? ourTotal / c : (10 / 7) / 2.54;
+      return { d2: useP2 ? b * f : null, d1: a * f, now: ourTotal, hours: n };
+    };
+    const three = p2 ? tally(true) : null;
+    const row = three && three.hours >= 24 ? three : tally(false);
+    if (row.hours >= 24) out[id] = row;
+  }
+  return out;
+}
+
+// Rising / falling / steady, from the oldest run shown to now: a change of 1" and 15% or more.
+function runTrendWord(row) {
+  const old = row.d2 ?? row.d1, ch = row.now - old;
+  const big = Math.max(1, 0.15 * Math.max(old, row.now));
+  return ch >= big ? 'rising' : ch <= -big ? 'falling' : 'steady';
+}
+
+let runsFailed = null; // "resortId:elev" whose previous runs couldn't be loaded
+
+function renderRuns() {
+  const el = $('runs');
+  if (!el) return;
+  const key = `${state.resortId}:${state.elev}`;
+  const t = runTrend?.resortId === state.resortId && runTrend.elev === state.elev ? runTrend.runs : null;
+  if (!t) { el.innerHTML = `<p class="hint">${runsFailed === key ? 'Earlier model runs are unavailable right now.' : 'Loading earlier model runs…'}</p>`; return; }
+  const rows = MODELS.filter((m) => t[m.id]).map((m) => {
+    const row = t[m.id], word = runTrendWord(row);
+    const days = row.hours / 24;
+    const covers = days < 6.5 ? `<br><small class="muted">next ${days < 1.5 ? `${Math.round(row.hours)} hr` : `${Math.round(days * 2) / 2} days`}</small>` : '';
+    const arrow = { rising: '↑', falling: '↓', steady: '→' }[word];
+    return `<tr class="${m.ref ? 'ref' : ''}"><td class="name"><i class="mdot" style="background:${MODEL_COLORS[m.id]}"></i>${m.name}${covers}</td>
+      <td>${row.d2 == null ? '<span class="muted" title="Its run 48 hours ago doesn\'t reach these hours">–</span>' : fmtIn(row.d2)}</td><td>${fmtIn(row.d1)}</td><td><b>${fmtIn(row.now)}</b></td>
+      <td class="run-word ${word === 'rising' ? 'up' : word === 'falling' ? 'down' : 'muted'}">${arrow} ${word}</td></tr>`;
+  });
+  el.innerHTML = rows.length
+    ? `<table class="ptable runs-table"><tr><th class="name">Model</th><th>2 days ago</th><th>Yesterday</th><th>Now</th><th>Trend</th></tr>${rows.join('')}</table>`
+    : '<p class="hint">No model has enough overlapping hours to compare its runs.</p>';
 }
 
 // ---------- forecast range (cumulative snowfall by model) ----------

@@ -159,6 +159,13 @@
       <div class="q-legend"><span><i class="q p-rain"></i>Rain</span><span><i class="q p-mix"></i>Mix</span><span><i class="q p-snow"></i>Snow</span><span><i class="q p-heavy"></i>6"+ snow</span><span class="muted">Gray rows: AI models, shown for reference, not in the blend.</span></div>
     </section>
 
+    <section class="card resort-only" id="runsCard" data-tab="models">
+      <div class="card-head"><h2>Last 3 runs</h2><span class="hint">Is each model trending up or down?</span></div>
+      <p class="hint">Each model's snow for the next 7 days as forecast by its run today, 24 hours ago and 48 hours ago, over the same hours.
+        Models with a shorter reach (HRRR's runs go 2 days out) show only the hours their runs share, and skip the 48-hour-old run when it doesn't reach them; models with less than a day in common are left out.</p>
+      <div id="runs" class="table-wrap"></div>
+    </section>
+
     <details class="card fold resort-only method" data-tab="models">
       <summary><h2>How this forecast is built</h2></summary>
       <ul>
