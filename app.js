@@ -1678,6 +1678,51 @@ function daySummary(d, days = state.days) {
   return out;
 }
 
+// Snowmaking weather: wet-bulb temperature (Stull 2011) from temperature and humidity, over
+// the night before a ski day (4 pm–9 am, when most resorts make snow).
+function wetBulbF(tempF, rh) {
+  if (tempF == null || rh == null || !(rh > 0)) return null;
+  const T = ((tempF - 32) * 5) / 9;
+  const RH = Math.min(99, Math.max(5, rh));
+  const stull = (t) => t * Math.atan(0.151977 * Math.sqrt(RH + 8.313659)) + Math.atan(t + RH) - Math.atan(RH - 1.676331)
+    + 0.00391838 * RH ** 1.5 * Math.atan(0.023101 * RH) - 4.686035;
+  // The fit holds from -20 °C up; colder, keep the depression it gives at -20 °C.
+  const t = Math.max(-20, T);
+  return cToF(Math.min(T, T - (t - stull(t))));
+}
+const SNOWMAKING = [
+  { key: 'prime', label: 'Prime', below: 20, hours: 8 },
+  { key: 'good', label: 'Good', below: 24, hours: 6 },
+  { key: 'marginal', label: 'Marginal', below: 27, hours: 4 },
+];
+function snowmakingOf(d) {
+  const wbs = dayParts(d).night.map((h) => wetBulbF(h.tempF, h.rh)).filter((x) => x != null);
+  if (wbs.length < 12) return null;
+  const count = (f) => wbs.filter((w) => w <= f).length;
+  const lvl = SNOWMAKING.find((s) => count(s.below) >= s.hours);
+  return { key: lvl?.key || 'none', label: lvl?.label || 'None', hours: count(27), coldest: Math.min(...wbs) };
+}
+function renderSnowmaking() {
+  const el = $('snowmaking');
+  if (!el) return;
+  const nights = upcoming().filter((d) => d.date > state.todayStr).slice(0, 10)
+    .map((d) => ({ d, s: snowmakingOf(d), eve: addDays(d.date, -1) })).filter((x) => x.s);
+  if (!nights.length) { el.innerHTML = '<p class="hint">No humidity data for the nights ahead.</p>'; return; }
+  const tiles = nights.map(({ s, eve, d }) => {
+    const lbl = dayLabel(eve, state.todayStr);
+    const name = lbl.short === 'Today' ? 'Tonight' : lbl.wk;
+    const say = `${name === 'Tonight' ? 'Tonight' : `${lbl.wk} night`} (4 pm ${lbl.wk} to 9 am ${dayLabel(d.date, state.todayStr).wk}): ${s.label}. ${s.hours} hours with wet-bulb at or below 27°F, coldest ${Math.round(s.coldest)}°F`;
+    return `<div class="sm-tile sm-${s.key}" title="${say}" aria-label="${say}">
+      <span class="sm-day">${name}${name === 'Tonight' ? '' : `<small>${lbl.md}</small>`}</span>
+      <b class="sm-rate">${s.label}</b>
+      <span class="sm-hrs">${s.hours} hr</span>
+      <span class="sm-min">${Math.round(s.coldest)}°F</span>
+    </div>`;
+  }).join('');
+  el.innerHTML = `<div class="sm-row">${tiles}</div>
+    <p class="hint sm-note">Wet-bulb temperature (air temperature and humidity together) from 4 pm to 9 am at ${ftLabel(resort().elevations[state.elev])}, the ${state.elev} elevation in the header; most snowmaking happens near the base. Hours = wet-bulb 27°F or colder; °F = coldest. Prime: 8+ hours at 20°F or colder · Good: 6+ at 24°F · Marginal: 4+ at 27°F. Resorts decide when to run their guns.</p>`;
+}
+
 // ---------- lift-hours chart ----------
 
 function renderChart() {
@@ -2010,6 +2055,7 @@ function renderResort() {
   renderSnowReport();
   renderDays();
   renderPowderRating();
+  renderSnowmaking();
   renderHourly();
   renderChart();
   renderRange();

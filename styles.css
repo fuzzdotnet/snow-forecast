@@ -1421,6 +1421,20 @@ button.pr-col { cursor: pointer; }
 .pr-lbl small { color: var(--muted); font-weight: 400; }
 .pr-note { margin: var(--s2) 0 0; }
 
+/* Snowmaking: one small tile per night. Prime and Good get a cold tint, None is dashed. */
+.sm-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(64px, 1fr); gap: var(--s2); overflow-x: auto; padding-bottom: var(--s1); -webkit-overflow-scrolling: touch; }
+.sm-tile { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 4px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--panel-2); font-size: var(--fs-xs); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.sm-day { font-weight: 700; color: var(--text); }
+.sm-day small { display: block; color: var(--muted); font-weight: 400; }
+.sm-rate { font-size: var(--fs-sm); margin: 3px 0 1px; }
+.sm-hrs, .sm-min { color: var(--muted); }
+.sm-prime { background: color-mix(in srgb, var(--cold) 16%, var(--panel)); border-color: color-mix(in srgb, var(--cold) 45%, var(--panel)); }
+.sm-prime .sm-rate { color: var(--cold); }
+.sm-good { background: color-mix(in srgb, var(--cold) 8%, var(--panel)); border-color: color-mix(in srgb, var(--cold) 25%, var(--panel)); }
+.sm-none { background: transparent; border-style: dashed; }
+.sm-none .sm-rate { color: var(--muted); font-weight: 600; }
+.sm-note { margin: var(--s2) 0 0; }
+
 @media (max-width: 620px) {
   .dmain > .d-sum { grid-column: 2 / -1; margin-top: 0; }
   .pr-labels { padding-right: 6px; }
