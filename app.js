@@ -2872,7 +2872,7 @@ function favCard(r, c) {
       <span class="muted fc-when">${when}</span>
     </div>
     ${favGlanceHTML(r, c)}
-    <div class="fc-new">${recentBadge(r.id)}</div>
+    <div class="fc-new">${nwsAlertBadge(r.id)}${recentBadge(r.id)}</div>
     ${body}
   </div>`;
 }
@@ -3830,6 +3830,7 @@ function loadResortExtras() {
   loadAvalanche();
   loadNwsNotes();
   loadNearbyStations();
+  loadNwsAlerts(); // nws.js: the weather alert banner
   showTrailMap();
   renderGettingThere();
   loadRunTrend();
@@ -4173,6 +4174,7 @@ document.addEventListener('visibilitychange', () => {
   else {
     if (!state.fetchedAt || Date.now() - state.fetchedAt > STALE_MS) { load(); loadStation(); }
     showRoadStatus(state.resortId); // road status changes through the day; it reloads the file once it's half an hour old
+    loadNwsAlerts(); // asks again once the last answer is 10 minutes old
   }
 });
 setInterval(renderStatus, 60e3);
