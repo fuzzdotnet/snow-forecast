@@ -74,7 +74,9 @@ async function run2(name, viewport, dark) {
   await p.waitForTimeout(2500);
   await shot(p.locator('#nearbyStationsCard'), `${name}-nearby-stations`);
   await open('purgatory', 10000);
-  await shot(card(p, 'Cams'), `${name}-cams`);
+  await tab('summary');
+  await p.waitForSelector('#camsCard:not([hidden]) #cams .cam', { timeout: 20000 }).catch(() => log.push(`[${name}] cams card stayed hidden`));
+  await shot(p.locator('#camsCard'), `${name}-cams`);
   await p.click('#cams .cam[data-i="0"]').catch((e) => log.push(`[${name}] cam click: ${e.message.split('\n')[0]}`));
   await p.waitForTimeout(4000);
   await shot(p.locator('#camViewer'), `${name}-cam-viewer`);
