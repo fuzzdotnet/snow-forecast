@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17",
+ "updated": "2026-12-18",
  "stations": {
   "356:CA:SNTL": [
    {
@@ -26,7 +26,7 @@
     "measuredIn": 21,
     "waterIn": 3.6,
     "ratio": 6,
-    "ahead1In": 20.1,
+    "ahead1In": 20.2,
     "ahead3In": 17.4
    },
    {
@@ -35,7 +35,7 @@
     "measuredIn": 4,
     "waterIn": 0.5,
     "ratio": 8,
-    "ahead1In": 4.5,
+    "ahead1In": 4.6,
     "ahead3In": 4.3
    },
    {
@@ -73,7 +73,7 @@
     "measuredIn": 25,
     "waterIn": 4.6,
     "ratio": 6,
-    "ahead1In": 24.9,
+    "ahead1In": 25,
     "ahead3In": 20.5
    },
    {
@@ -92,7 +92,7 @@
     "waterIn": 1.8,
     "ratio": 6.7,
     "ahead1In": 10.9,
-    "ahead3In": 11.5
+    "ahead3In": 11.4
    }
   ],
   "518:CA:SNTL": [
@@ -120,7 +120,7 @@
     "measuredIn": 15,
     "waterIn": 2.5,
     "ratio": 6,
-    "ahead1In": 16,
+    "ahead1In": 16.1,
     "ahead3In": 13.4
    },
    {
@@ -129,7 +129,7 @@
     "measuredIn": 5,
     "waterIn": 0.4,
     "ratio": 12.5,
-    "ahead1In": 5.7,
+    "ahead1In": 5.8,
     "ahead3In": 3.8
    },
    {
@@ -149,7 +149,7 @@
     "measuredIn": 8,
     "waterIn": 1.1,
     "ratio": 7.3,
-    "ahead1In": 5.3,
+    "ahead1In": 5.4,
     "ahead3In": 3.2
    },
    {
@@ -167,7 +167,7 @@
     "measuredIn": 26,
     "waterIn": 4.9,
     "ratio": 6,
-    "ahead1In": 27.3,
+    "ahead1In": 27.5,
     "ahead3In": 23.7
    },
    {
@@ -176,7 +176,7 @@
     "measuredIn": 8,
     "waterIn": 0.9,
     "ratio": 8.9,
-    "ahead1In": 8.4,
+    "ahead1In": 8.5,
     "ahead3In": 7.4
    },
    {
@@ -185,7 +185,7 @@
     "measuredIn": 8,
     "waterIn": 2.1,
     "ratio": 6,
-    "ahead1In": 10.4,
+    "ahead1In": 10.5,
     "ahead3In": 11
    }
   ],
@@ -214,7 +214,7 @@
     "measuredIn": 20,
     "waterIn": 4,
     "ratio": 6,
-    "ahead1In": 19.5,
+    "ahead1In": 19.7,
     "ahead3In": 16.9
    },
    {
@@ -223,7 +223,7 @@
     "measuredIn": 8,
     "waterIn": 0.7,
     "ratio": 11.4,
-    "ahead1In": 6.9,
+    "ahead1In": 7,
     "ahead3In": 5.7
    },
    {
@@ -261,7 +261,7 @@
     "measuredIn": 21,
     "waterIn": 2.8,
     "ratio": 7.5,
-    "ahead1In": 17.9,
+    "ahead1In": 18,
     "ahead3In": 15.5
    },
    {
@@ -270,7 +270,7 @@
     "measuredIn": 2,
     "waterIn": 0.4,
     "ratio": 6,
-    "ahead1In": 2,
+    "ahead1In": 2.1,
     "ahead3In": 1.5
    },
    {
@@ -279,7 +279,7 @@
     "measuredIn": 5,
     "waterIn": 1.2,
     "ratio": 6,
-    "ahead1In": 5.6,
+    "ahead1In": 5.7,
     "ahead3In": 5.6
    }
   ],
@@ -290,7 +290,7 @@
     "measuredIn": 10,
     "waterIn": 1.4,
     "ratio": 7.1,
-    "ahead1In": 5.9,
+    "ahead1In": 6,
     "ahead3In": null
    },
    {
@@ -300,7 +300,7 @@
     "waterIn": 2,
     "ratio": 6,
     "ahead1In": null,
-    "ahead3In": 10.1
+    "ahead3In": 10
    },
    {
     "from": "2026-11-15",
@@ -308,7 +308,7 @@
     "measuredIn": 27,
     "waterIn": 5.9,
     "ratio": 6,
-    "ahead1In": 31.4,
+    "ahead1In": 31.6,
     "ahead3In": 25
    },
    {
@@ -317,7 +317,7 @@
     "measuredIn": 11,
     "waterIn": 1.6,
     "ratio": 6.9,
-    "ahead1In": 10.8,
+    "ahead1In": 10.9,
     "ahead3In": 10.7
    }
   ],
@@ -328,7 +328,7 @@
     "measuredIn": 15,
     "waterIn": 3.8,
     "ratio": 6,
-    "ahead1In": 26.3,
+    "ahead1In": 26.5,
     "ahead3In": 23.1
    },
    {
@@ -346,7 +346,7 @@
     "measuredIn": 8,
     "waterIn": 1.2,
     "ratio": 6.7,
-    "ahead1In": 11,
+    "ahead1In": 11.1,
     "ahead3In": 11.2
    }
   ],
@@ -399,6 +399,15 @@
   ],
   "1101:CO:SNTL": [
    {
+    "from": "2026-12-13",
+    "to": "2026-12-15",
+    "measuredIn": 2,
+    "waterIn": 0.5,
+    "ratio": 6,
+    "ahead1In": null,
+    "ahead3In": 1.2
+   },
+   {
     "from": "2026-12-11",
     "to": "2026-12-11",
     "measuredIn": 4,
@@ -414,7 +423,7 @@
     "waterIn": 0.4,
     "ratio": 6,
     "ahead1In": 0.3,
-    "ahead3In": 0.4
+    "ahead3In": 0.3
    },
    {
     "from": "2026-11-27",
@@ -433,15 +442,6 @@
     "ratio": 6,
     "ahead1In": 1.7,
     "ahead3In": 2
-   },
-   {
-    "from": "2026-11-16",
-    "to": "2026-11-17",
-    "measuredIn": 2,
-    "waterIn": 0.4,
-    "ratio": 6,
-    "ahead1In": 0.5,
-    "ahead3In": 0.3
    }
   ],
   "1040:CO:SNTL": [
@@ -516,7 +516,7 @@
     "measuredIn": 6,
     "waterIn": 0.9,
     "ratio": 6.7,
-    "ahead1In": 5.6,
+    "ahead1In": 5.7,
     "ahead3In": 4.3
    }
   ],
@@ -636,15 +636,6 @@
   ],
   "793:CO:SNTL": [
    {
-    "from": "2026-12-11",
-    "to": "2026-12-16",
-    "measuredIn": 6,
-    "waterIn": 1,
-    "ratio": 6,
-    "ahead1In": null,
-    "ahead3In": 2.8
-   },
-   {
     "from": "2026-12-08",
     "to": "2026-12-09",
     "measuredIn": 2,
@@ -660,7 +651,7 @@
     "waterIn": 1,
     "ratio": 6,
     "ahead1In": 3.3,
-    "ahead3In": 2.9
+    "ahead3In": 2.8
    }
   ],
   "602:CO:SNTL": [
@@ -679,8 +670,8 @@
     "measuredIn": 9,
     "waterIn": 1.1,
     "ratio": 8.2,
-    "ahead1In": 7.5,
-    "ahead3In": 5.7
+    "ahead1In": 7.6,
+    "ahead3In": 5.6
    },
    {
     "from": "2026-11-20",
@@ -693,15 +684,6 @@
    }
   ],
   "701:CO:SNTL": [
-   {
-    "from": "2026-12-13",
-    "to": "2026-12-15",
-    "measuredIn": 4,
-    "waterIn": 0.5,
-    "ratio": 8,
-    "ahead1In": null,
-    "ahead3In": 0.3
-   },
    {
     "from": "2026-11-28",
     "to": "2026-11-28",
@@ -793,7 +775,7 @@
     "measuredIn": 5,
     "waterIn": 0.9,
     "ratio": 6,
-    "ahead1In": 3,
+    "ahead1In": 3.1,
     "ahead3In": 2.8
    },
    {
@@ -803,7 +785,7 @@
     "waterIn": 0.9,
     "ratio": 7.8,
     "ahead1In": 6.1,
-    "ahead3In": 5.5
+    "ahead3In": 5.4
    }
   ],
   "713:CO:SNTL": [
@@ -822,7 +804,7 @@
     "measuredIn": 2,
     "waterIn": 0.3,
     "ratio": 6.7,
-    "ahead1In": 2.1,
+    "ahead1In": 2.2,
     "ahead3In": 1.6
    },
    {
@@ -894,12 +876,12 @@
   "737:CO:SNTL": [
    {
     "from": "2026-12-11",
-    "to": "2026-12-11",
+    "to": "2026-12-12",
     "measuredIn": 6,
-    "waterIn": 0.4,
-    "ratio": 15,
-    "ahead1In": 2.8,
-    "ahead3In": 3.6
+    "waterIn": 0.6,
+    "ratio": 10,
+    "ahead1In": 3.8,
+    "ahead3In": 4.5
    },
    {
     "from": "2026-11-17",
@@ -907,7 +889,7 @@
     "measuredIn": 15,
     "waterIn": 3.5,
     "ratio": 6,
-    "ahead1In": 13.5,
+    "ahead1In": 13.6,
     "ahead3In": 13.3
    },
    {
@@ -922,21 +904,12 @@
   ],
   "457:CO:SNTL": [
    {
-    "from": "2026-12-08",
-    "to": "2026-12-16",
-    "measuredIn": 21,
-    "waterIn": 2.2,
-    "ratio": 9.5,
-    "ahead1In": null,
-    "ahead3In": 16
-   },
-   {
     "from": "2026-11-26",
     "to": "2026-11-29",
     "measuredIn": 11,
     "waterIn": 1.5,
     "ratio": 7.3,
-    "ahead1In": 11.1,
+    "ahead1In": 11.2,
     "ahead3In": 10.9
    },
    {
@@ -1061,7 +1034,7 @@
     "measuredIn": 20,
     "waterIn": 2.1,
     "ratio": 9.5,
-    "ahead1In": 19.5,
+    "ahead1In": 19.7,
     "ahead3In": null
    },
    {
@@ -1079,7 +1052,7 @@
     "measuredIn": 28,
     "waterIn": 3.8,
     "ratio": 7.4,
-    "ahead1In": 23.9,
+    "ahead1In": 24,
     "ahead3In": 25.2
    },
    {
@@ -1088,7 +1061,7 @@
     "measuredIn": 6,
     "waterIn": 0.6,
     "ratio": 10,
-    "ahead1In": 9.8,
+    "ahead1In": 9.9,
     "ahead3In": 11
    }
   ],
@@ -1117,7 +1090,7 @@
     "measuredIn": 11,
     "waterIn": 1.5,
     "ratio": 7.3,
-    "ahead1In": 10.9,
+    "ahead1In": 11,
     "ahead3In": null
    },
    {
@@ -1127,7 +1100,7 @@
     "waterIn": 1.6,
     "ratio": 6,
     "ahead1In": 5.3,
-    "ahead3In": 4.1
+    "ahead3In": 4
    },
    {
     "from": "2026-11-19",
@@ -1136,7 +1109,7 @@
     "waterIn": 1.3,
     "ratio": 9.2,
     "ahead1In": 10.8,
-    "ahead3In": 11.8
+    "ahead3In": 11.7
    }
   ],
   "1154:UT:SNTL": [
@@ -1146,7 +1119,7 @@
     "measuredIn": 9,
     "waterIn": 1,
     "ratio": 9,
-    "ahead1In": 4.5,
+    "ahead1In": 4.6,
     "ahead3In": 4
    },
    {
@@ -1155,7 +1128,7 @@
     "measuredIn": 8,
     "waterIn": 1.3,
     "ratio": 6.2,
-    "ahead1In": 8.3,
+    "ahead1In": 8.4,
     "ahead3In": 7.1
    },
    {
@@ -1202,7 +1175,7 @@
     "measuredIn": 22,
     "waterIn": 3.9,
     "ratio": 6,
-    "ahead1In": 13.9,
+    "ahead1In": 14,
     "ahead3In": 15.4
    },
    {
@@ -1249,7 +1222,7 @@
     "measuredIn": 14,
     "waterIn": 2,
     "ratio": 7,
-    "ahead1In": 7.9,
+    "ahead1In": 8,
     "ahead3In": 8.7
    },
    {
@@ -1258,8 +1231,8 @@
     "measuredIn": 6,
     "waterIn": 0.7,
     "ratio": 8.6,
-    "ahead1In": 7.5,
-    "ahead3In": 6.8
+    "ahead1In": 7.6,
+    "ahead3In": 6.7
    }
   ],
   "339:UT:SNTL": [
@@ -1269,7 +1242,7 @@
     "measuredIn": 13,
     "waterIn": 2,
     "ratio": 6.5,
-    "ahead1In": 11.1,
+    "ahead1In": 11.2,
     "ahead3In": 11
    },
    {
@@ -1278,7 +1251,7 @@
     "measuredIn": 9,
     "waterIn": 1.1,
     "ratio": 8.2,
-    "ahead1In": 10.7,
+    "ahead1In": 10.8,
     "ahead3In": 7.3
    }
   ],
@@ -1316,7 +1289,7 @@
     "measuredIn": 11,
     "waterIn": 2.9,
     "ratio": 6,
-    "ahead1In": 22.8,
+    "ahead1In": 23,
     "ahead3In": 21.5
    },
    {
@@ -1354,7 +1327,7 @@
     "measuredIn": 14,
     "waterIn": 2,
     "ratio": 7,
-    "ahead1In": 9.7,
+    "ahead1In": 9.8,
     "ahead3In": null
    },
    {
@@ -1372,7 +1345,7 @@
     "measuredIn": 20,
     "waterIn": 3.5,
     "ratio": 6,
-    "ahead1In": 19.6,
+    "ahead1In": 19.7,
     "ahead3In": 17
    }
   ],
@@ -1392,7 +1365,7 @@
     "measuredIn": 12,
     "waterIn": 2.7,
     "ratio": 6,
-    "ahead1In": 17.9,
+    "ahead1In": 18.1,
     "ahead3In": null
    },
    {
@@ -1401,8 +1374,8 @@
     "measuredIn": 14,
     "waterIn": 4.3,
     "ratio": 6,
-    "ahead1In": 32.9,
-    "ahead3In": 29
+    "ahead1In": 33.1,
+    "ahead3In": 28.9
    },
    {
     "from": "2026-11-14",
@@ -1430,7 +1403,7 @@
     "measuredIn": 20,
     "waterIn": 3.6,
     "ratio": 6,
-    "ahead1In": 16.5,
+    "ahead1In": 16.6,
     "ahead3In": 15.2
    },
    {
@@ -1441,6 +1414,17 @@
     "ratio": 6,
     "ahead1In": 3.7,
     "ahead3In": 5.5
+   }
+  ],
+  "929:MT:SNTL": [
+   {
+    "from": "2026-12-17",
+    "to": "2026-12-17",
+    "measuredIn": 2,
+    "waterIn": 0.3,
+    "ratio": 6.7,
+    "ahead1In": 1.1,
+    "ahead3In": null
    }
   ]
  }
