@@ -1,8 +1,8 @@
 name: Feature test copy (claude/features-preview only, not for main)
 
-# Builds the site from claude/features-preview (main plus feature PRs #36-#39) and publishes
+# Builds the site from claude/features-preview (main plus feature PRs #36-#39 and the Dec 18 round) and publishes
 # it to the features-site branch, served at
-# https://raw.githack.com/kmaassrock/snow-forecast/features-site/index.html
+# https://raw.githack.com/kmaassrock/snow-forecast/features-site/index.html (tap "Open the page" on githack's notice)
 # To stay inside Open-Meteo's free daily limit it copies the live site's data files instead of
 # rebuilding them. Then it takes phone and desktop screenshots into features-site/shots/.
 on:
