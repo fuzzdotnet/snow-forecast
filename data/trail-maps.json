@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15",
+ "updated": "2026-12-21",
  "resorts": {
   "arapahoe-basin": {
    "maps": [
@@ -1842,12 +1842,12 @@
   "mt-norquay": {
    "maps": [
     {
-     "id": 45058,
-     "year": 2025,
-     "img": "https://files.skimap.org/jmqrop94i3a5qmvjv8iofnr08gcc",
-     "avif": "https://files.skimap.org/f2wjj25nbxlncetpeehqetheuz7a 800w, https://files.skimap.org/8udf9esz23xsggjys0en6cckaebx 1200w",
+     "id": 50754,
+     "year": 2026,
+     "img": "https://files.skimap.org/5vwgst3bqkah6zor9ed25mretdsu",
+     "avif": "https://files.skimap.org/7zdkm8dzgxyxumgc2ms06jwfs27f 800w, https://files.skimap.org/p8euro0au7pyctgsmou3sqnvewh1 1200w",
      "w": 1000,
-     "h": 625,
+     "h": 613,
      "artist": "Murray Hay",
      "area": 16
     }
