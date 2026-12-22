@@ -45,7 +45,7 @@ async function observed(st, tz) {
     // The gauge undercatches wind-blown snow, so take the larger of gauge and snow-pillow gain.
     for (const d of Object.keys(series.PREC || {})) {
       const n = d, pv = addDay(d, -1);
-      const g = series.PREC[pv] != null ? series.PREC[n] - series.PREC[pv] : null;
+      const g = series.PREC[n] != null && series.PREC[pv] != null ? series.PREC[n] - series.PREC[pv] : null; // some days come back blank
       const p = series.WTEQ?.[n] != null && series.WTEQ?.[pv] != null ? series.WTEQ[n] - series.WTEQ[pv] : null;
       if (g == null || g < 0 || g > 5) continue; // gauge resets / bad readings
       out[d] = Math.max(g, p > 0 && p < 5 ? p : 0) * 25.4;
@@ -57,7 +57,7 @@ async function observed(st, tz) {
     const series = Object.fromEntries([2, 3].map((n) => [n, Object.fromEntries((data[st.id]?.[n] || []).map((v) => [v.date.slice(0, 10), v.value]))]));
     for (const n of Object.keys(series[2])) {
       const d = addDay(n, -1);
-      const g = series[2][d] != null ? series[2][n] - series[2][d] : null;
+      const g = series[2][n] != null && series[2][d] != null ? series[2][n] - series[2][d] : null;
       const p = series[3][n] != null && series[3][d] != null ? series[3][n] - series[3][d] : null;
       if (g == null || g < 0 || g > 5) continue; // gauge resets / bad readings
       out[d] = Math.max(g, p > 0 && p < 5 ? p : 0) * 25.4;
@@ -120,7 +120,7 @@ async function calibrateResort(resort) {
   for (const st of resort.stations) {
     const [obs, mod] = await station(st, resort.tz);
     for (const d of Object.keys(obs)) {
-      if (!IN_SEASON(d)) continue;
+      if (!IN_SEASON(d) || !Number.isFinite(obs[d])) continue;
       const row = { obs: obs[d], mod: {} };
       for (const [mid, series] of Object.entries(mod)) if (series[d] != null) row.mod[mid] = series[d];
       rows.push(row);
@@ -138,6 +138,10 @@ async function calibrateResort(resort) {
     models[m.id] = { ratio: +ratio.toFixed(3), r: +pearson(obs, mod).toFixed(3), maeMm: +mae.toFixed(2), days: p.length };
   }
   if (!Object.keys(models).length) throw new Error('not enough measured days at its stations');
+  // One bad number would be saved as null, and the site reads null as "no correction".
+  for (const [id, x] of Object.entries(models)) {
+    if (![x.ratio, x.r, x.maeMm].every(Number.isFinite)) throw new Error(`tuning for ${id} came out as not a number`);
+  }
   // Skill weight: r² relative to the best model at this resort, floored so no model is ignored.
   const best = Math.max(...Object.values(models).map((x) => x.r ** 2));
   for (const x of Object.values(models)) x.weight = +Math.max(0.25, (x.r ** 2) / best).toFixed(3);
