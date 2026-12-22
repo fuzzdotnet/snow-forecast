@@ -53,6 +53,8 @@
   --day: #7cb9f2;
   /* precipitation-by-model cells */
   --p-rain: rgba(214, 51, 108, 0.22);
+  --rain-bar: #d6336c;
+  --rain: #c2255c; /* rain bars (last 15 days of weather) */
   --p-snow: rgba(47, 111, 224, 0.26);
   --p-heavy: rgba(221, 119, 0, 0.42);
   --heat: 95, 179, 255;
@@ -126,6 +128,8 @@
   --night: #3d7fd6;
   --day: #9fd2ff;
   --p-rain: rgba(255, 110, 160, 0.3);
+  --rain-bar: #ff6ea0;
+  --rain: #ff6ea0;
   --p-snow: rgba(61, 125, 245, 0.38);
   --p-heavy: rgba(245, 147, 49, 0.5);
   --heat: 95, 179, 255;
@@ -170,6 +174,8 @@
     --night: #3d7fd6;
     --day: #9fd2ff;
     --p-rain: rgba(255, 110, 160, 0.3);
+    --rain-bar: #ff6ea0;
+    --rain: #ff6ea0;
     --p-snow: rgba(61, 125, 245, 0.38);
     --p-heavy: rgba(245, 147, 49, 0.5);
     --heat: 95, 179, 255;
@@ -245,7 +251,7 @@ main { max-width: var(--page); margin: 0 auto; padding: 0 var(--gutter) 48px; }
 p.hint { max-width: 78ch; margin-bottom: var(--s2); }
 
 /* ---- buttons (one family: pill, 1px border, same states) ---- */
-.ghost, .road-btn, .loc-btn, .copy, .chips button {
+.ghost, .road-btn, .loc-btn, .copy, .chips button, .chips .chip-link {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s1);
   min-height: var(--ctl); padding: 0 var(--s4); border-radius: var(--r-pill);
   border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
@@ -258,16 +264,16 @@ p.hint { max-width: 78ch; margin-bottom: var(--s2); }
 .road-btn.primary, .copy { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .link-btn { background: none; border: 0; color: var(--accent); font-size: var(--fs-sm); font-weight: 600; min-height: var(--ctl); min-width: var(--ctl); padding: 0 var(--s2); border-radius: var(--r-pill); }
 @media (hover: hover) {
-  .ghost:hover, .road-btn:hover, .loc-btn:hover, .chips button:hover, .link-btn:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
-  .road-btn.primary:hover, .copy:hover, .chips button.on:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+  .ghost:hover, .road-btn:hover, .loc-btn:hover, .chips button:hover, .chips .chip-link:hover, .link-btn:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
+  .road-btn.primary:hover, .copy:hover, .chips button.on:hover, .chips .chip-link.on:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
 }
-.ghost:active, .road-btn:active, .loc-btn:active, .chips button:active { transform: translateY(1px); }
+.ghost:active, .road-btn:active, .loc-btn:active, .chips button:active, .chips .chip-link:active { transform: translateY(1px); }
 button:disabled { opacity: 0.6; cursor: default; }
 
 /* ---- chips (filter toggles) ---- */
 .chips { display: flex; gap: var(--s2); flex-wrap: wrap; }
-.chips button { color: var(--muted); padding: 0 14px; }
-.chips button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chips button, .chips .chip-link { color: var(--muted); padding: 0 14px; }
+.chips button.on, .chips .chip-link.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 /* ---- segmented control ---- */
 .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-pill); }
@@ -693,6 +699,51 @@ button.col { cursor: pointer; }
 .cams-link { margin: var(--s2) 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .cams-link a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .cam span { position: absolute; left: 8px; bottom: 8px; background: var(--scrim); color: var(--white); font-size: var(--fs-xs); font-weight: 600; padding: 2px 8px; border-radius: var(--r-sm); }
+.cam-lapse { position: absolute; right: 8px; top: 8px; background: var(--scrim); color: var(--white); font-size: 0.6875rem; font-style: normal; font-weight: 600; padding: 1px 6px; border-radius: var(--r-sm); }
+button.cam { width: 100%; padding: 0; border: 0; color: inherit; cursor: pointer; }
+.cams-hint { margin-right: auto; }
+
+/* Cam viewer: full screen, one cam at a time; swipe (or the arrows) between a mountain's cams. */
+.cam-viewer {
+  width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0;
+  border: 0; background: var(--panel); color: var(--text); overflow: hidden;
+}
+.cam-viewer[open] { display: flex; flex-direction: column; }
+.cam-viewer::backdrop { background: rgba(6, 12, 28, 0.55); }
+.cam-open body { overflow: hidden; }
+.cv-top {
+  flex: none; display: flex; align-items: center; gap: var(--s2);
+  padding: calc(env(safe-area-inset-top) + var(--s2)) var(--s3) var(--s2) var(--s4); border-bottom: 1px solid var(--line);
+}
+.cv-top h2 { flex: 1; min-width: 0; font-size: var(--fs-lg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-count { flex: none; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.cv-stage { position: relative; flex: 1; min-height: 0; background: var(--panel-2); }
+.cv-track {
+  display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.cv-track::-webkit-scrollbar { display: none; }
+.cv-slide { flex: 0 0 100%; min-width: 0; height: 100%; margin: 0; padding: var(--s2); display: flex; align-items: center; justify-content: center; scroll-snap-align: center; scroll-snap-stop: always; }
+.cv-slide img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--r-md); }
+.cv-wait { color: var(--muted); font-size: var(--fs-sm); text-align: center; padding: var(--s4); }
+.cv-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center;
+  border: 0; border-radius: var(--r-pill); background: var(--scrim); color: var(--white);
+}
+.cv-nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.cv-prev { left: var(--s3); }
+.cv-next { right: var(--s3); }
+.cv-nav:disabled { display: none; }
+@media (hover: none) { .cv-nav { display: none; } } /* phones swipe */
+.cv-foot { flex: none; padding: var(--s3) var(--s4) calc(env(safe-area-inset-bottom) + var(--s3)); border-top: 1px solid var(--line); }
+.cv-name { margin: 0; font-size: var(--fs-md); }
+.cv-foot .hint { margin: 2px 0 0; }
+.cv-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
+.cv-actions:empty { display: none; }
+.cv-lapse { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); color: var(--accent); }
+/* Every snow stake: the mountain picker's sheet with a grid of cams. */
+.sk-list .cams { padding: 0 var(--s2); }
+.stakes .pk-top .hint { margin: 0; }
 
 /* ---------- Daily ---------- */
 .day-list { display: flex; flex-direction: column; margin: 0 -8px; }
@@ -737,6 +788,13 @@ button.col { cursor: pointer; }
 /* Mix is literally the rain and snow tints striped together. */
 .p-mix { background: repeating-linear-gradient(135deg, var(--p-rain) 0 4px, var(--p-snow) 4px 8px); }
 .q.p-rain, .q.p-mix, .q.p-snow, .q.p-heavy { --q: transparent; width: 14px; height: 12px; }
+.runs-table td.run-word { white-space: nowrap; font-size: var(--fs-sm); }
+/* Phones: the trend shows as its arrow alone so the table fits. */
+@media (max-width: 520px) {
+  .runs-table td.run-word .run-word-text { display: none; }
+  .runs-table td.run-word { font-size: var(--fs-md); text-align: center; }
+  .runs-table th, .runs-table td { padding-left: 6px; padding-right: 6px; }
+}
 .method ul { margin: 0 0 var(--s3); padding-left: 20px; color: var(--muted); font-size: var(--fs-sm); line-height: 1.55; max-width: 86ch; }
 .method li { margin-bottom: var(--s2); }
 .method b { color: var(--text); }
@@ -766,6 +824,56 @@ button.col { cursor: pointer; }
 .avy-advice { font-size: var(--fs-md); margin: var(--s3) 0; max-width: 78ch; }
 .avy-advice p, .avy-advice ul { margin: 0 0 var(--s2); }
 .avy-advice > :last-child { margin-bottom: 0; }
+/* NWS forecaster notes (Daily tab): the office's own words, reflowed into paragraphs. */
+.nws { font-size: var(--fs-md); line-height: 1.55; }
+.nws .nws-issued { margin: 0 0 var(--s3); }
+.nws-lead { font-size: var(--fs-md); font-weight: 700; margin: 0 0 var(--s2); }
+.nws-lead .muted, .nws-fold summary .muted { font-weight: 400; font-size: var(--fs-sm); }
+.nws-text { max-width: 78ch; overflow-wrap: anywhere; }
+.nws-text p, .nws-text ul { margin: 0 0 var(--s3); }
+.nws-text ul { padding-left: 1.25em; }
+.nws-text li + li { margin-top: var(--s1); }
+.nws-text .nws-head { font-weight: 700; }
+.nws-text pre { font-size: var(--fs-xs); line-height: 1.4; overflow-x: auto; margin: 0 0 var(--s3); padding: var(--s2) var(--s3); background: var(--panel-2); border-radius: var(--r-sm); }
+.nws-fold { border-top: 1px solid var(--line); }
+.nws-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--s2); min-height: var(--ctl); font-weight: 700; }
+.nws-fold > summary::-webkit-details-marker { display: none; }
+.nws-fold > summary::after { content: '›'; margin-left: auto; color: var(--muted); font-size: 1.4rem; line-height: 1; transition: transform 0.15s; }
+.nws-fold[open] > summary::after { transform: rotate(90deg); }
+.nws-fold > .nws-text { padding-bottom: var(--s1); }
+.nws-watch { margin: 0 0 var(--s3); padding: var(--s2) var(--s3); border-radius: var(--r-md); font-size: var(--fs-sm); overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--big) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--big) 40%, var(--line)); }
+.nws-watch b { display: block; color: var(--big-text); }
+.nws .nws-foot { margin: var(--s3) 0 0; padding-top: var(--s3); border-top: 1px solid var(--line); }
+
+/* ---- weather alert banner (NWS) at the top of a US mountain's page: --warm for warnings, softer for
+   watches, plain for advisories. The event name says which, so color is never the only cue. ---- */
+.nws-alerts { display: grid; gap: var(--s2); margin-bottom: var(--s4); }
+.nws-alert { --tone: var(--muted); background: var(--panel-2); border: 1px solid var(--line); border-left: 5px solid var(--tone);
+  border-radius: var(--r-md); box-shadow: var(--shadow); }
+.nws-alert.lvl-warning { --tone: var(--warm); background: color-mix(in srgb, var(--warm) 13%, var(--panel)); border-color: color-mix(in srgb, var(--warm) 50%, var(--line)); }
+.nws-alert.lvl-watch { --tone: var(--warm); background: color-mix(in srgb, var(--warm) 5%, var(--panel)); border-color: color-mix(in srgb, var(--warm) 30%, var(--line)); }
+.nws-alert > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 8px 12px; border-radius: var(--r-md); }
+.nws-alert > summary::-webkit-details-marker, .nws-alert-more > summary::-webkit-details-marker { display: none; }
+.nws-alert > summary::after { content: '›'; margin-left: auto; padding-left: var(--s2); color: var(--muted); font-size: 1.4rem; line-height: 1; transition: transform 0.15s; }
+.nws-alert[open] > summary::after { transform: rotate(90deg); }
+.nws-alert-ico { color: var(--tone); font-weight: 700; flex: none; }
+.nws-alert-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2); min-width: 0; }
+.nws-alert-event { font-size: var(--fs-md); }
+.nws-alert-when { color: var(--muted); font-size: var(--fs-sm); }
+.nws-alert.lvl-warning .nws-alert-when { color: var(--text); }
+.nws-alert-body { padding: 0 12px 12px 14px; font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.nws-alert-body p { margin: 0 0 var(--s2); max-width: 78ch; }
+.nws-alert-body .nws-alert-head { color: var(--muted); }
+.nws-alert-todo { margin: var(--s3) 0 var(--s2); padding-top: var(--s2); border-top: 1px solid color-mix(in srgb, var(--tone) 25%, var(--line)); }
+.nws-alert-todo > b { display: block; margin-bottom: var(--s1); }
+.nws-alert-body > .hint:last-child { margin-bottom: 0; }
+.nws-alert-more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; min-height: var(--ctl); padding: 0 var(--s1);
+  color: var(--accent); font-size: var(--fs-sm); font-weight: 600; overflow-wrap: anywhere; }
+.nws-alert-more > summary::before { content: '+ '; white-space: pre; }
+.nws-alert-more[open] > summary::before { content: '− '; }
+.nws-alert-more > .nws-alert { margin-top: var(--s2); }
+@media (max-width: 620px) { .nws-alerts { margin-bottom: var(--s3); } }
 #mapCard .card-head { flex-wrap: wrap; gap: var(--s2); }
 .trail-map { height: 380px; border-radius: var(--r-md); overflow: hidden; background: var(--panel-2); margin-bottom: var(--s3); }
 @media (min-width: 900px) { .trail-map { height: 560px; } }
@@ -782,6 +890,9 @@ button.col { cursor: pointer; }
 .fav-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 0 var(--s4); }
 .fav-view > p.card, .fav-view > .card:last-child { grid-column: 1 / -1; }
 .fav-storms { grid-column: 1 / -1; }
+.shared-card { grid-column: 1 / -1; }
+.shared-card p { margin-bottom: var(--s3); }
+.shared-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .fav-card { cursor: pointer; transition: border-color 0.12s; }
 .fav-card:hover { border-color: var(--accent); }
 .fc-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); margin-bottom: var(--s3); }
@@ -796,11 +907,19 @@ button.col { cursor: pointer; }
 .fc-night.has b { color: var(--on-accent); }
 .fc-recent { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: nowrap; }
 .fc-recent.has { color: var(--text); }
+/* An NWS warning in effect, from the alerts already loaded this visit. */
+.fc-wx { font-size: var(--fs-sm); font-weight: 600; color: var(--warm); }
 .fav-card .b-track { height: 84px; }
 .fav-card .p-total { font-size: var(--fs-xl); }
 .fav-view .q-legend:first-child { margin-top: 0; }
 
 /* ---------- Upcoming ---------- */
+.up-page-link { margin: calc(-1 * var(--s1)) 0 var(--s3); font-size: var(--fs-sm); font-weight: 600; }
+.up-page-link a, .browse-view .hint a { color: var(--accent); text-decoration: none; }
+.about-pass a.pass { text-decoration: none; }
+.about-more a, .pk-page { color: var(--accent); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
+.pk-page { display: block; padding: var(--s2) var(--s3); margin: var(--s2) 0; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--panel-2); }
+@media (hover: hover) { .pk-page:hover { border-color: var(--accent); } }
 .up-tools { display: flex; justify-content: space-between; align-items: center; gap: var(--s2) var(--s3); flex-wrap: wrap; margin-bottom: var(--s3); }
 .up-tools-right { display: flex; gap: var(--s2) var(--s3); align-items: center; flex-wrap: wrap; }
 .up-sort { font-size: var(--fs-sm); color: var(--muted); display: inline-flex; gap: var(--s2); align-items: center; }
@@ -959,6 +1078,18 @@ button.col { cursor: pointer; }
 .chart .m-line.ref { stroke-dasharray: 4 3; opacity: 0.6; }
 .chart .blend-line { fill: none; stroke: var(--text); stroke-width: 3; stroke-linejoin: round; }
 .chart .blend-lbl { fill: var(--text); font-weight: 700; }
+/* forecast range: Temp / Wind / Gusts / Snow level by model */
+.range-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.range-seg::-webkit-scrollbar { display: none; }
+.range-hint { margin: calc(-1 * var(--s2)) 0 var(--s2); }
+.range-wait { padding: var(--s5, 24px) 0; text-align: center; }
+.chart .day-sep { stroke: var(--line); stroke-width: 1; }
+.chart .ref-line { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.chart .ref-line.on { stroke: var(--accent); stroke-width: 1.6; }
+.chart .ref-line.freeze { stroke: var(--cold); }
+.chart .ref-lbl { font-size: 10.5px; font-weight: 600; }
+.chart .ref-lbl.on { fill: var(--accent); }
+.chart .ref-lbl.freeze-lbl { fill: var(--cold); }
 .range-legend { font-size: var(--fs-sm); gap: var(--s1) var(--s4); }
 .range-legend b { color: var(--text); }
 /* legend swatches */
@@ -966,6 +1097,9 @@ button.col { cursor: pointer; }
 .sw-day { background: var(--day); }
 .sw-range { width: 12px; height: 16px; border-radius: 6px; background: color-mix(in srgb, var(--night) 14%, transparent); }
 .sw-snow { background: var(--q-med); }
+.sw-rain { background: var(--rain-bar); }
+.sw-mix { background: repeating-linear-gradient(135deg, var(--rain-bar) 0 3px, var(--q-med) 3px 6px); }
+.sw-sl { background: var(--cold); height: 3px; }
 .sw-temp { background: var(--warm); height: 3px; }
 .sw-wind { background: var(--muted); height: 3px; }
 .sw-gust { height: 0; border-top: 2px dashed var(--muted); background: none; border-radius: 0; }
@@ -974,6 +1108,7 @@ button.col { cursor: pointer; }
 .hourly-chart { position: relative; max-width: 860px; }
 .hc-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .hc-scroll svg { width: 100%; min-width: 560px; height: auto; display: block; touch-action: pan-x; }
+.pw-chart .hc-scroll svg { min-width: 840px; }
 .hourly-chart .axis { font-size: 10px; }
 .hourly-chart .panel-title { fill: var(--text); font-weight: 700; font-size: 11.5px; }
 .hourly-chart .panel-note { font-size: 10px; }
@@ -983,6 +1118,15 @@ button.col { cursor: pointer; }
 .hourly-chart .day-sep { stroke: var(--line); stroke-width: 1.5; }
 .hourly-chart .lift-hrs { fill: var(--accent); fill-opacity: 0.07; }
 .hourly-chart .hr-snow { fill: var(--q-med); }
+.hourly-chart .hr-rain { fill: var(--rain-bar); }
+.hourly-chart .mix-a { fill: var(--q-med); }
+.hourly-chart .mix-b { fill: var(--rain-bar); }
+.hourly-chart .hr-sl { fill: none; stroke: var(--cold); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.hourly-chart .hr-sl-dry { fill: none; stroke: var(--cold); stroke-width: 1.3; opacity: 0.35; stroke-linejoin: round; }
+.hourly-chart .sl-ref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 5 4; opacity: 0.8; }
+.hourly-chart .sl-ref.on { stroke: var(--accent); stroke-width: 1.4; opacity: 1; }
+.hourly-chart .sl-lbl { font-size: 10px; font-weight: 600; }
+.hourly-chart .sl-lbl.on { fill: var(--accent); }
 .hourly-chart .hr-temp { fill: none; stroke: var(--warm); stroke-width: 2.2; stroke-linejoin: round; }
 .hourly-chart .hr-wind { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; }
 .hourly-chart .hr-gust { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-dasharray: 3 3; }
@@ -990,6 +1134,16 @@ button.col { cursor: pointer; }
 .hourly-chart .freeze-lbl { fill: var(--cold); font-size: 10px; font-weight: 600; }
 .hourly-chart .hc-cursor { stroke: var(--text); stroke-width: 1; opacity: 0; pointer-events: none; }
 .hourly-chart .hc-cursor.on { opacity: 0.5; }
+/* last 15 days of weather (History tab) */
+.past-wx .pw-sub { display: block; margin-top: 2px; font-weight: 400; letter-spacing: 0; }
+.past-wx .pw-line { margin: 0 0 var(--s3); font-size: var(--fs-md); line-height: 1.5; }
+.past-wx .summary { margin-bottom: var(--s3); }
+.past-wx .hourly-chart { margin-bottom: var(--s3); }
+.pw-chart .pw-thaw { fill: var(--warm); fill-opacity: 0.1; }
+.pw-chart .pw-snow { fill: var(--q-med); }
+.pw-chart .pw-rain { fill: var(--rain); }
+.sw-thaw { background: var(--warm); opacity: 0.25; }
+.sw-rain { background: var(--rain); }
 .hc-tip {
   position: absolute; z-index: 5; pointer-events: none; background: var(--panel); border: 1px solid var(--line);
   border-radius: var(--r-md); padding: 8px 12px; font-size: var(--fs-sm); line-height: 1.45; box-shadow: var(--shadow-pop); white-space: nowrap;
@@ -1000,6 +1154,7 @@ button.col { cursor: pointer; }
    ============================================================ */
 @media (max-width: 620px) {
   :root { --gutter: 14px; --card-pad: 16px; }
+  .range-seg button { padding: 0 10px; }
   .wide-only { display: none; }
   .phone-only { display: inline; }
   main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
@@ -1024,7 +1179,7 @@ button.col { cursor: pointer; }
   .theme-btn .nav-ico { width: auto; height: auto; background: none; font-size: 1.35rem; }
 
   .up-regions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
-  .up-regions > button { flex: none; }
+  .up-regions > button, .up-regions > .chip-link { flex: none; }
   .up-regions::-webkit-scrollbar { display: none; }
 
   .hero { padding-bottom: 96px; }
@@ -1287,6 +1442,33 @@ button.col { cursor: pointer; }
   .l24-side { order: 2; flex: 1 1 100%; flex-direction: row; justify-content: flex-start; gap: var(--s5); padding-left: 0; border-left: 0; }
 }
 
+/* Nearby stations (Mountain tab): one row per station, 3 days of snow depth. */
+.ns-list { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid; gap: var(--s2); }
+.ns-row { padding: var(--s3); background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-md); min-width: 0; }
+.ns-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s2); }
+.ns-name { font-weight: 700; }
+.ns-tag { font-size: 0.6875rem; font-weight: 700; color: var(--accent); border: 1px solid currentColor; border-radius: var(--r-pill); padding: 0 6px; line-height: 1.5; }
+.ns-meta { font-size: var(--fs-xs); color: var(--muted); }
+.ns-body { display: flex; align-items: flex-end; gap: var(--s4); margin-top: var(--s2); }
+.ns-chart { flex: 1 1 auto; min-width: 0; }
+.ns-nochart { font-size: var(--fs-xs); color: var(--muted); align-self: center; }
+.ns-spark { display: block; width: 100%; height: 44px; border-bottom: 1px solid var(--line); }
+.ns-spark polygon { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+.ns-spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.ns-spark .ns-mark { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.ns-spark .ns-dot { stroke: var(--accent); stroke-width: 6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ns-axis { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+.ns-nums { flex: 0 0 auto; display: flex; gap: var(--s4); }
+.ns-nums b { display: block; font-size: var(--fs-lg); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ns-nums b.up { color: var(--accent); }
+.ns-nums small { font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+.ns-foot { font-size: var(--fs-xs); color: var(--muted); margin-top: var(--s2); line-height: 1.4; }
+@media (max-width: 560px) {
+  .ns-body { flex-wrap: wrap; gap: var(--s2); }
+  .ns-chart { flex-basis: 100%; }
+  .ns-nums { width: 100%; justify-content: space-between; }
+}
+
 /* Inside the iPhone app, which has its own Alerts tab and widget. */
 .in-app button[data-view="alerts"], .in-app .footer-link { display: none; }
 
@@ -1380,3 +1562,62 @@ button.gl-best { cursor: pointer; transition: border-color 0.12s; }
 .about-list { list-style: none; padding: 0; margin: 0 0 var(--s3); display: grid; gap: 6px; }
 .about-pass .pass { margin-right: 4px; }
 .about-credit { margin-top: var(--s3); }
+
+/* ============================================================
+   Powder by time of day, day summaries, snowmaking, day flags
+   ============================================================ */
+/* Day flags: line icons in the text color, like the powder flakes (no color meaning). */
+.dflags { display: inline-flex; justify-content: center; gap: 1px; height: 11px; margin-top: 3px; color: var(--text); opacity: 0.75; font-style: normal; }
+.dflags svg { width: 11px; height: 11px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bars .dflags { flex-direction: column; height: auto; }
+.q-legend .dflags { margin: 0 2px 0 0; }
+
+/* Daily rows: one plain-language line under each day; the open day shows it in its details. */
+.dmain > .d-sum { grid-column: 2 / -2; font-size: var(--fs-xs); color: var(--muted); line-height: 1.4; margin-top: -4px; }
+.drow.open .d-sum { display: none; }
+.d-summary { margin: 0 0 var(--s3); font-size: var(--fs-md); line-height: 1.5; max-width: 70ch; }
+.detail dd.pt-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 12px; }
+.pt { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.pt small { color: var(--muted); font-weight: 400; font-size: var(--fs-xs); }
+
+/* Powder rating: labels stay put, day columns scroll sideways on phones. */
+.pr { display: flex; align-items: stretch; }
+.pr-labels { flex: none; display: flex; flex-direction: column; padding-right: var(--s2); }
+.pr-scroll { position: relative; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; padding-bottom: var(--s1); }
+.pr-cols { display: flex; gap: 2px; min-width: 100%; width: max-content; }
+.pr-col { position: relative; flex: 1 0 34px; display: flex; flex-direction: column; align-items: stretch; background: none; border: 0; padding: 0; border-radius: var(--r-sm); color: inherit; font: inherit; }
+button.pr-col { cursor: pointer; }
+@media (hover: hover) { button.pr-col:hover { background: var(--panel-2); } }
+.pr-col.sel { background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line); }
+.pr-col.past { opacity: 0.5; }
+.pr-col.past + .pr-col:not(.past) { margin-left: 7px; }
+.pr-col.past + .pr-col:not(.past)::before { content: ''; position: absolute; left: -5px; top: 4px; bottom: 0; border-left: 1px dashed var(--line); }
+.pr-head { height: 38px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pr-head .b-wk { margin-top: 0; }
+.pr-cell, .pr-lbl { height: 32px; display: flex; align-items: center; border-top: 1px solid var(--line); }
+.pr-cell { justify-content: center; }
+.pr-cell .pq { margin: 0; }
+.pr-cell .pq svg { width: 10px; height: 10px; }
+.pr-none { display: block; width: 4px; height: 4px; border-radius: 50%; background: var(--line); }
+.pr-lbl { flex-direction: column; align-items: flex-start; justify-content: center; font-size: var(--fs-xs); font-weight: 600; line-height: 1.15; white-space: nowrap; }
+.pr-lbl small { color: var(--muted); font-weight: 400; }
+.pr-note { margin: var(--s2) 0 0; }
+
+/* Snowmaking: one small tile per night. Prime and Good get a cold tint, None is dashed. */
+.sm-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(64px, 1fr); gap: var(--s2); overflow-x: auto; padding-bottom: var(--s1); -webkit-overflow-scrolling: touch; }
+.sm-tile { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 4px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--panel-2); font-size: var(--fs-xs); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.sm-day { font-weight: 700; color: var(--text); }
+.sm-day small { display: block; color: var(--muted); font-weight: 400; }
+.sm-rate { font-size: var(--fs-sm); margin: 3px 0 1px; }
+.sm-hrs, .sm-min { color: var(--muted); }
+.sm-prime { background: color-mix(in srgb, var(--cold) 16%, var(--panel)); border-color: color-mix(in srgb, var(--cold) 45%, var(--panel)); }
+.sm-prime .sm-rate { color: var(--cold); }
+.sm-good { background: color-mix(in srgb, var(--cold) 8%, var(--panel)); border-color: color-mix(in srgb, var(--cold) 25%, var(--panel)); }
+.sm-none { background: transparent; border-style: dashed; }
+.sm-none .sm-rate { color: var(--muted); font-weight: 600; }
+.sm-note { margin: var(--s2) 0 0; }
+
+@media (max-width: 620px) {
+  .dmain > .d-sum { grid-column: 2 / -1; margin-top: 0; }
+  .pr-labels { padding-right: 6px; }
+}

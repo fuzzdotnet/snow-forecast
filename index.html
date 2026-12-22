@@ -72,8 +72,12 @@
   <main>
     <section id="favView" class="fav-view" hidden></section>
     <section id="upcomingView" class="upcoming-view" hidden></section>
+    <section id="browseView" class="upcoming-view browse-view" hidden></section>
     <section id="compareView" class="compare-view" hidden></section>
     <section id="alertsView" class="alerts-view" hidden></section>
+
+    <!-- National Weather Service alerts for the mountain (nws.js), on every tab; only shown while one is in effect. -->
+    <section id="nwsAlerts" class="nws-alerts resort-only" aria-label="Weather alerts" hidden></section>
 
     <!-- Summary -->
 
@@ -100,7 +104,7 @@
     </div>
 
     <section class="card resort-only" id="camsCard" data-tab="summary" hidden>
-      <div class="card-head"><h2>Cams</h2><span class="hint">Tap for the live view</span></div>
+      <div class="card-head"><h2>Cams</h2><span class="hint cams-hint">Tap to see it bigger</span><button id="stakesBtn" class="link-btn" aria-haspopup="dialog">All snow stakes →</button></div>
       <div id="cams" class="cams"></div>
       <p id="camsLink" class="cams-link" hidden></p>
     </section>
@@ -109,6 +113,16 @@
     <section class="card resort-only" data-tab="daily">
       <div class="card-head"><h2>Daily forecast</h2><span class="hint">Tap a day for details</span></div>
       <div id="days" class="day-list"></div>
+    </section>
+
+    <section class="card resort-only" data-tab="daily">
+      <div class="card-head"><h2>Powder rating</h2><span class="hint">Fresh snow by time of day · tap a day for details</span></div>
+      <div id="powderRating"></div>
+    </section>
+
+    <section class="card resort-only" data-tab="daily">
+      <div class="card-head"><h2>Snowmaking weather</h2><span class="hint">Next 10 nights, 4 pm–9 am</span></div>
+      <div id="snowmaking"></div>
     </section>
 
     <section class="card resort-only" data-tab="daily">
@@ -123,6 +137,11 @@
       <div id="chart" class="chart"></div>
     </section>
 
+    <section class="card resort-only" id="nwsCard" data-tab="daily" hidden>
+      <div class="card-head"><h2>Forecaster notes</h2><span class="hint" id="nwsHint">National Weather Service</span></div>
+      <div id="nwsNotes" class="nws"></div>
+    </section>
+
     <!-- Hourly -->
     <section class="card resort-only" data-tab="hourly">
       <div class="card-head"><h2>Next 3 days, hour by hour</h2><span class="hint">Hover or tap the chart for exact values</span></div>
@@ -131,7 +150,12 @@
 
     <!-- Models -->
     <section class="card resort-only" data-tab="models">
-      <div class="card-head"><h2>Forecast range</h2><span class="hint">Running snow total by model · shaded = likely range</span></div>
+      <div class="card-head"><h2>Forecast range</h2>
+        <div class="seg range-seg" id="rangeSeg" role="group" aria-label="Chart shows">
+          <button data-kind="snow">Snow</button><button data-kind="t">Temp</button><button data-kind="w">Wind</button><button data-kind="g">Gusts</button><button data-kind="sl">Snow level</button>
+        </div>
+      </div>
+      <p class="hint range-hint" id="rangeHint">Running snow total by model · shaded = likely range</p>
       <div id="range" class="chart range-chart"></div>
     </section>
 
@@ -152,6 +176,13 @@
       <p class="hint">Calibrated snow (in) per 12 hours. Night = 4 pm–4 am, day = 4 am–4 pm.</p>
       <div id="models" class="table-wrap"></div>
       <div class="q-legend"><span><i class="q p-rain"></i>Rain</span><span><i class="q p-mix"></i>Mix</span><span><i class="q p-snow"></i>Snow</span><span><i class="q p-heavy"></i>6"+ snow</span><span class="muted">Gray rows: AI models, shown for reference, not in the blend.</span></div>
+    </section>
+
+    <section class="card resort-only" id="runsCard" data-tab="models">
+      <div class="card-head"><h2>Last 3 runs</h2><span class="hint">Is each model trending up or down?</span></div>
+      <p class="hint">Each model's snow for the next 7 days as forecast by its run today, 24 hours ago and 48 hours ago, over the same hours.
+        Models with a shorter reach (HRRR's runs go 2 days out) show only the hours their runs share, and skip the 48-hour-old run when it doesn't reach them; models with less than a day in common are left out.</p>
+      <div id="runs" class="table-wrap"></div>
     </section>
 
     <details class="card fold resort-only method" data-tab="models">
@@ -179,6 +210,11 @@
       <p class="hint" id="historyNote"></p>
     </section>
 
+    <details class="card fold resort-only past-wx" id="pastWxCard" data-tab="history">
+      <summary><h2>Last 15 days of weather<span class="hint pw-sub">Freeze-thaw, rain and snow, hour by hour</span></h2></summary>
+      <div id="pastWx"></div>
+    </details>
+
     <!-- Mountain -->
     <section class="card resort-only" data-tab="mountain">
       <div class="card-head"><h2>Getting there</h2><span class="hint">Directions and live road conditions</span></div>
@@ -189,6 +225,12 @@
       <div class="card-head"><h2>Avalanche danger</h2></div>
       <div id="avalanche"><p class="hint">Loading…</p></div>
     </section>
+
+    <details class="card fold resort-only" id="nearbyStationsCard" data-tab="mountain">
+      <summary><h2>Nearby stations, hour by hour</h2></summary>
+      <p class="hint">Snow depth over the last 3 days at every snow station near this mountain, not just the one the Snow Report uses.</p>
+      <div id="nearbyStations"></div>
+    </details>
 
     <section class="card resort-only" id="mapCard" data-tab="mountain">
       <div class="card-head"><h2>Trail map</h2>
@@ -225,6 +267,33 @@
     <div class="pk-list" id="pkList" role="listbox" aria-labelledby="pkTitle"></div>
   </dialog>
 
+  <!-- Cam viewer: a mountain's cams (or every snow stake) one at a time, big; swipe between them. -->
+  <dialog id="camViewer" class="cam-viewer" aria-labelledby="cvTitle">
+    <div class="cv-top">
+      <h2 id="cvTitle">Cams</h2>
+      <span id="cvCount" class="cv-count"></span>
+      <button class="pk-close" id="cvClose" aria-label="Close">Close</button>
+    </div>
+    <div class="cv-stage">
+      <div class="cv-track" id="cvTrack"></div>
+      <button class="cv-nav cv-prev" id="cvPrev" aria-label="Previous cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="cv-nav cv-next" id="cvNext" aria-label="Next cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="cv-foot" id="cvFoot"></div>
+  </dialog>
+
+  <!-- Every mountain's snow-stake cam, favorites first. -->
+  <dialog id="stakes" class="picker stakes" aria-labelledby="skTitle">
+    <div class="pk-top">
+      <div class="pk-title-row">
+        <h2 id="skTitle">Snow stakes</h2>
+        <button class="pk-close" id="skClose" aria-label="Close">Close</button>
+      </div>
+      <p class="hint">Each mountain's snow-stake cam, straight from the cam. Tap one to see it bigger.</p>
+    </div>
+    <div class="pk-list sk-list" id="skList"></div>
+  </dialog>
+
   <script src="resorts.js?v=__V__"></script>
   <script src="cams.js?v=__V__"></script>
   <script src="passes.js?v=__V__"></script>
@@ -232,6 +301,7 @@
   <script src="alert-topics.js?v=__V__"></script>
   <script src="core.js?v=__V__"></script>
   <script src="history.js?v=__V__"></script>
+  <script src="nws.js?v=__V__"></script>
   <script src="app.js?v=__V__"></script>
   <script src="share-image.js?v=__V__"></script>
 </body>

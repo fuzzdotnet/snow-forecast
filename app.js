@@ -61,6 +61,28 @@ function loadFavorites() {
 
 const hash = location.hash.slice(1);
 const LIST_VIEWS = ['favorites', 'upcoming', 'compare', 'alerts']; // views that aren't one mountain
+
+// Pages whose link carries a value: a pass or state page ('#pass=ikon', '#region=CO', or both
+// joined with '&'), and a shared list of mountains ('#favs=purgatory,wolf-creek').
+// Unknown passes, states and mountains are left out; a link with nothing known left is ignored.
+const MAX_SHARED = 20; // a shared list opens this many mountains at most (each card loads a forecast)
+function parseRoute(h) {
+  if (!/^(pass|region|favs)=/.test(h)) return null;
+  const p = new URLSearchParams(h);
+  if (p.has('favs')) {
+    const ids = [...new Set(p.get('favs').split(',').map((s) => s.trim().toLowerCase()))]
+      .filter((id) => RESORTS.some((r) => r.id === id)).slice(0, MAX_SHARED);
+    return { view: 'shared', ids };
+  }
+  const pass = (p.get('pass') || '').toLowerCase(), region = (p.get('region') || '').toUpperCase();
+  const route = { view: 'browse', pass: Object.hasOwn(PASSES, pass) ? pass : null, region: Object.hasOwn(STATE_NAMES, region) ? region : null };
+  return route.pass || route.region ? route : null;
+}
+const routeHash = (rt) => (rt.view === 'shared' ? `favs=${rt.ids.join(',')}`
+  : [rt.pass && `pass=${rt.pass}`, rt.region && `region=${rt.region}`].filter(Boolean).join('&'));
+const browseHref = (pass, region) => '#' + routeHash({ view: 'browse', pass, region });
+const browseTitle = (b) => [b.pass && `${PASSES[b.pass].name} Pass`, b.region && STATE_NAMES[b.region]].filter(Boolean).join(' · ');
+const startRoute = parseRoute(hash);
 const state = {
   // The app opens on Purgatory unless a link names a mountain (#vail) or the favorites list.
   // Views: 'resort' (one mountain), 'favorites' (starred cards), 'upcoming' (ranking).
@@ -80,6 +102,14 @@ const state = {
   reports: null, // resort snow reports (data/reports.json)
 };
 if (!RESORTS.some((r) => r.id === state.resortId)) state.resortId = DEFAULT_RESORT;
+state.browse = null; // { pass, region } on a pass or state page
+state.shared = null; // mountain ids on a shared list
+state.sharedNote = ''; // what "Add all" or "Replace" just did, shown on the shared list
+function applyRoute(rt) {
+  state.view = rt.view;
+  if (rt.view === 'shared') { state.shared = rt.ids; state.sharedNote = ''; } else state.browse = { pass: rt.pass, region: rt.region };
+}
+if (startRoute) { applyRoute(startRoute); history.replaceState(null, '', '#' + routeHash(startRoute)); } // unknown names dropped from the address
 const resort = () => RESORTS.find((r) => r.id === state.resortId);
 const todayIndex = () => state.days.findIndex((d) => d.date === state.todayStr);
 const upcoming = () => state.days.slice(Math.max(0, todayIndex()));
@@ -108,7 +138,9 @@ function saveForecast(id, elev, f) {
   const key = savedKey(id, elev), at = f.offline ? f.savedAt : Date.now();
   const savedAt = (k) => { try { return JSON.parse(localStorage.getItem(k)).savedAt || 0; } catch { return 0; } };
   if (!at || (f.offline && savedAt(key) >= at)) return;
-  const json = JSON.stringify({ days: f.days, ens: f.ens, savedAt: at });
+  // Per-model weather (h.pmx, the Models tab's Temp/Wind/Gusts/Snow level chart) is left out:
+  // it would about double the save, and the chart says it's loading until fresh data arrives.
+  const json = JSON.stringify({ days: f.days, ens: f.ens, savedAt: at }, (k, v) => (k === 'pmx' ? undefined : v));
   const othersOldestFirst = () => Object.keys(localStorage).filter((k) => k.startsWith(`fc${SAVED_VERSION}:`) && k !== key)
     .map((k) => [k, savedAt(k)]).sort((a, b) => a[1] - b[1]).map(([k]) => k);
   try {
@@ -211,6 +243,11 @@ function renderPickerList() {
       + Object.entries(STATE_NAMES).map(([code, label]) => group(label, rs.filter((r) => r.state === code).sort(byName))).join('');
     if (!html) html = '<p class="pk-empty">No mountains match these filters.</p>';
   }
+  // Choosing mountains (not for Compare) with a pass or a state picked: a link to that page.
+  const pgPass = picker.pass !== 'any' ? picker.pass : null, pgRegion = Object.hasOwn(STATE_NAMES, picker.region) ? picker.region : null;
+  if (!picker.onPick && !words.length && (pgPass || pgRegion)) {
+    html = `<a class="pk-page" href="${browseHref(pgPass, pgRegion)}">${browseTitle({ pass: pgPass, region: pgRegion })}: ranked by the snow coming →</a>` + html;
+  }
   $('pkList').innerHTML = html;
   picker.active = -1;
 }
@@ -271,6 +308,7 @@ $('pkFilters').addEventListener('click', (e) => {
   b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 });
 $('pkList').addEventListener('click', (e) => {
+  if (e.target.closest('.pk-page')) { closePicker(); return; } // the link itself opens the page
   if (e.target.id === 'pkReset') { picker.region = 'all'; picker.pass = 'any'; renderPickerFilters(); renderPickerList(); return; }
   const star = e.target.closest('[data-star]');
   if (star) {
@@ -306,7 +344,7 @@ $('picker').addEventListener('keydown', (e) => {
 });
 // "/" (or Ctrl/⌘-K) opens the picker from anywhere, unless you're typing in a field.
 document.addEventListener('keydown', (e) => {
-  if ($('picker').open || e.target.closest('input, select, textarea')) return;
+  if ($('picker').open || $('camViewer').open || $('stakes').open || e.target.closest('input, select, textarea')) return;
   if (e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); openPicker(); }
 });
 $('pickBtn').addEventListener('click', () => openPicker());
@@ -348,10 +386,25 @@ function seasonInfo(id, today) {
 function renderHeader() {
   const r = resort();
   const fav = state.view === 'favorites', up = state.view === 'upcoming', cmp = state.view === 'compare', alr = state.view === 'alerts';
-  document.title = fav ? 'Favorites · Snow Forecast' : up ? 'Upcoming Snow' : cmp ? 'Compare Resorts' : alr ? 'Powder Alerts' : `${r.name} Snow Forecast`;
-  $('resortName').textContent = fav ? '★ Favorites' : up ? '❄ Upcoming Snow' : cmp ? '⚖ Compare' : alr ? '🔔 Powder Alerts' : r.name;
-  $('favBtn').hidden = $('shareBtn').hidden = fav || up || cmp || alr;
-  $('elevSeg').hidden = up || cmp || alr;
+  const shr = state.view === 'shared', brw = state.view === 'browse';
+  const nShared = shr ? state.shared.length : 0, nBrowse = brw ? browseResorts().length : 0;
+  const mtns = (n) => `${n} mountain${n === 1 ? '' : 's'}`;
+  document.title = fav ? 'Favorites · Snow Forecast' : up ? 'Upcoming Snow' : cmp ? 'Compare Resorts' : alr ? 'Powder Alerts'
+    : shr ? `Shared list (${mtns(nShared)}) · Snow Forecast` : brw ? `${browseTitle(state.browse)} · Snow Forecast` : `${r.name} Snow Forecast`;
+  $('resortName').textContent = fav ? '★ Favorites' : up ? '❄ Upcoming Snow' : cmp ? '⚖ Compare' : alr ? '🔔 Powder Alerts'
+    : shr ? 'Shared list' : brw ? browseTitle(state.browse) : r.name;
+  $('favBtn').hidden = state.view !== 'resort';
+  // Share: the forecast on a mountain page, the list itself on Favorites and a shared list, the link on a pass or state page.
+  $('shareBtn').hidden = up || cmp || alr || (fav && !state.favorites.length) || (shr && !nShared);
+  const shareWhat = state.view === 'resort' ? 'this forecast' : brw ? 'this page' : 'this list';
+  $('shareBtn').setAttribute('aria-label', `Share ${shareWhat}`);
+  $('shareBtn').title = `Share ${shareWhat}`;
+  if (state.view !== 'resort') ['aria-haspopup', 'aria-expanded'].forEach((a) => $('shareBtn').removeAttribute(a)); // the menu is for a mountain page only
+  else if (typeof toggleShareMenu === 'function' && !$('shareBtn').hasAttribute('aria-haspopup')) {
+    $('shareBtn').setAttribute('aria-haspopup', 'menu');
+    $('shareBtn').setAttribute('aria-expanded', 'false');
+  }
+  $('elevSeg').hidden = up || cmp || alr || brw;
   document.querySelectorAll('#topnav [data-view]').forEach((b) => {
     b.classList.toggle('on', b.dataset.view === state.view);
     b.setAttribute('aria-current', b.dataset.view === state.view ? 'page' : 'false'); // screen readers announce the open view
@@ -362,6 +415,8 @@ function renderHeader() {
   $('favBtn').setAttribute('aria-label', starred ? 'Remove from favorites' : 'Add to favorites');
   if (cmp) $('resortSub').textContent = 'Side by side at mid-mountain · pick 2 or 3 resorts';
   else if (alr) $('resortSub').textContent = 'Free phone notifications when a powder day is coming';
+  else if (shr) $('resortSub').textContent = nShared ? `${mtns(nShared)} · tap one to open it` : 'No mountains found';
+  else if (brw) $('resortSub').textContent = `${mtns(nBrowse)} at mid-mountain, sorted by ${(UP_SORTS[state.upSort]?.label || 'Next 7 days').toLowerCase()}`;
   else $('resortSub').textContent = fav
     ? `${state.favorites.length} mountain${state.favorites.length === 1 ? '' : 's'} · tap one to open it`
     : up ? `Every resort at mid-mountain, sorted by ${(UP_SORTS[state.upSort]?.label || 'Next 7 days').toLowerCase()}`
@@ -372,7 +427,7 @@ function renderHeader() {
   $('seasonLine').hidden = !season;
   $('seasonLine').textContent = season ? `📅 ${season.long}` : '';
   $('elevSeg').innerHTML = `<span class="seg-lbl">Elevation</span>` + ['base', 'mid', 'summit'].map((k) =>
-    `<button data-elev="${k}" class="${k === state.elev ? 'on' : ''}" aria-pressed="${k === state.elev}">${k[0].toUpperCase() + k.slice(1)}${fav ? '' : `<small>${ftLabel(r.elevations[k])}</small>`}</button>`).join('');
+    `<button data-elev="${k}" class="${k === state.elev ? 'on' : ''}" aria-pressed="${k === state.elev}">${k[0].toUpperCase() + k.slice(1)}${fav || shr ? '' : `<small>${ftLabel(r.elevations[k])}</small>`}</button>`).join('');
   $('pickBtn').classList.toggle('on', state.view === 'resort');
   $('nameBtn').disabled = state.view !== 'resort';
   $('nameBtn').title = state.view === 'resort' ? 'Choose another mountain' : '';
@@ -428,19 +483,19 @@ function summaryHTML(days, ens, todayStr, { interactive = true, selected = null,
     const fell = d.date === todayStr ? fallenOf(d) : 0;
     if (fell >= 0.5 && h) {
       const ahead = aheadOf(d), pct = Math.min(100, (100 * fell) / d.snow).toFixed(0);
-      const say = `${lbl.long}: ${fmtIn(fell)} already fell since 4 pm yesterday${ahead >= 0.5 ? `, ${fmtIn(ahead)} more to come by 4 pm` : ', nothing more expected'}${type}`;
+      const say = `${lbl.long}: ${fmtIn(fell)} already fell since 4 pm yesterday${ahead >= 0.5 ? `, ${fmtIn(ahead)} more to come by 4 pm` : ', nothing more expected'}${type}${flagsSay(d)}`;
       return `<${tag} class="col ${d.date === selected ? 'sel' : ''}" data-date="${d.date}" aria-label="${say}" title="${say}">
       <span class="b-track"><span class="b-val ${ahead >= POWDER_DAY_IN ? 'pow' : ''}">${ahead >= 1 ? `+${fmtIn(ahead)}` : ''}<small class="b-fell">${fmtIn(fell)}<br>fell</small></span><span class="b split ${cls.replace(' pow', '')}" style="height:${h}px;--fell:${pct}%"></span></span>
       <span class="b-wk ${lbl.weekend ? 'wknd' : ''}">${lbl.weekend ? lbl.wk.slice(0, 2) : lbl.wk[0]}</span>
       <span class="b-dt ${lbl.weekend ? 'wknd' : ''} today">${+d.date.slice(8)}</span>
-      ${qualityMark(d)}
+      ${qualityMark(d)}${flagsMark(d)}
     </${tag}>`;
     }
-    return `<${tag} class="col ${d.date === selected ? 'sel' : ''}" data-date="${d.date}" aria-label="${lbl.long}: ${fmtIn(d.snow)}${type}">
+    return `<${tag} class="col ${d.date === selected ? 'sel' : ''}" data-date="${d.date}" aria-label="${lbl.long}: ${fmtIn(d.snow)}${type}${flagsSay(d)}">
       <span class="b-track"><span class="b-val ${powder ? 'pow' : ''}">${d.snow >= 1 ? fmtIn(d.snow) : ''}</span><span class="b ${cls}" style="height:${h}px"></span></span>
       <span class="b-wk ${lbl.weekend ? 'wknd' : ''}">${lbl.weekend ? lbl.wk.slice(0, 2) : lbl.wk[0]}</span>
       <span class="b-dt ${lbl.weekend ? 'wknd' : ''} ${d.date === todayStr ? 'today' : ''}">${+d.date.slice(8)}</span>
-      ${qualityMark(d)}
+      ${qualityMark(d)}${flagsMark(d)}
     </${tag}>`;
   }).join('');
   return `<div class="periods">${periods}</div><div class="bars">${bars}</div>`;
@@ -452,6 +507,12 @@ function summaryHTML(days, ens, todayStr, { interactive = true, selected = null,
 const FLAKE = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 0L10.5 0M8.5 2.5L6 0L8.5 -2.5M0 0L5.3 9.1M2.1 8.7L3 5.2L6.5 6.1M0 0L-5.2 9.1M-6.5 6.1L-3 5.2L-2.1 8.7M0 0L-10.5 0M-8.5 -2.5L-6 0L-8.5 2.5M0 0L-5.3 -9.1M-2.1 -8.7L-3 -5.2L-6.5 -6.1M0 0L5.3 -9.1M6.5 -6.1L3 -5.2L2.1 -8.7"/></svg>';
 const flakesHTML = (n) => FLAKE.repeat(n);
 
+// Day flags (dayFlags): tiny line icons in the text color, like the powder flakes.
+const ICON_RAIN = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 -10C4 -4 7 -0.5 7 3.5a7 7 0 0 1 -14 0C-7 -0.5 -4 -4 0 -10z"/></svg>';
+const ICON_MIX = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-5 -10C-2.5 -6 -0.5 -3.5 -0.5 -1a4.5 4.5 0 0 1 -9 0C-9.5 -3.5 -7.5 -6 -5 -10z M6 1V11 M1.7 3.5L10.3 8.5 M1.7 8.5L10.3 3.5"/></svg>';
+const ICON_WIND = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-11 -4H5a3.5 3.5 0 1 0 -3.5 -3.5 M-11 2H7.5a3 3 0 1 1 -3 3 M-11 8H-2"/></svg>';
+const FLAG_ICONS = { rain: ICON_RAIN, mix: ICON_MIX, gust: ICON_WIND };
+
 const QUALITY_LEGEND = `<div class="q-legend">
   <span><i class="q q-wet"></i>Heavy, wet</span><span><i class="q q-med"></i>Medium</span>
   <span><i class="q q-light"></i>Light</span><span><i class="q q-dry"></i>Dry powder</span>
@@ -459,6 +520,9 @@ const QUALITY_LEGEND = `<div class="q-legend">
 </div>
 <div class="q-legend">Powder quality:
   <span><i class="pq">${FLAKE.repeat(3)}</i>Excellent</span><span><i class="pq">${FLAKE.repeat(2)}</i>Good</span><span><i class="pq">${FLAKE}</i>Okay</span>
+</div>
+<div class="q-legend">Under the bars:
+  <span><i class="dflags">${ICON_RAIN}</i>Rain</span><span><i class="dflags">${ICON_MIX}</i>Rain/snow mix or changeover</span><span><i class="dflags">${ICON_WIND}</i>Gusts 45+ mph</span>
 </div>`;
 
 // Powder quality for a ski day: snow by first chair counts most, drier snow scores
@@ -755,12 +819,104 @@ function stationPickerHTML(r) {
     <p class="hint st-pick-note">Stations off the hill can read high or low. Your pick changes the measured snow on this device; the forecast stays tuned to the default.</p>`;
 }
 
+// ---------- nearby stations, hour by hour (Mountain tab) ----------
+
+// Every snow station the app knows for this mountain, each with its last 3 days of snow depth.
+// Folded shut until tapped; nothing is fetched until then (history.js nearbyStations).
+const nearbyState = { seq: 0 };
+async function loadNearbyStations() {
+  if (state.view !== 'resort') return;
+  const r = resort(), card = $('nearbyStationsCard');
+  const all = stationChoices(r).filter((s) => s.source in STATION_KIND);
+  card.hidden = !all.length;
+  if (!all.length || !card.open || state.tab !== 'mountain') return;
+  const box = $('nearbyStations'), seq = ++nearbyState.seq;
+  if (box.dataset.resort !== r.id) {
+    box.dataset.resort = r.id;
+    box.innerHTML = '<p class="hint">Loading station readings…</p>';
+  }
+  const rows = await nearbyStations(r, all);
+  if (seq !== nearbyState.seq || r.id !== state.resortId) return;
+  box.innerHTML = nearbyStationsHTML(r, rows);
+}
+
+// Change in depth as +3", −1" or 0"; "~" when it leans on a once-a-day reading.
+const fmtChange = (v, approx) => (v == null ? '–' : `${approx ? '~' : ''}${Math.abs(v) < 0.5 ? '0' : `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v))}`}"`);
+
+// Snow depth over the last 3 days as a small filled line, with faint marks 48 and 24 hours ago.
+// Every row shares the same time span so they line up; each has its own depth scale.
+function nearbySpark(row, t1) {
+  const W = 300, H = 44, t0 = t1 - 72 * 3600e3;
+  const pts = row.pts.filter((p) => p.t >= t0 && p.t <= t1);
+  if (pts.length < 2) return '<div class="ns-chart ns-nochart">Too few readings to draw</div>';
+  const lo = Math.min(...pts.map((p) => p.depth)), hi = Math.max(lo + 4, ...pts.map((p) => p.depth));
+  const x = (t) => (((t - t0) / (t1 - t0)) * W).toFixed(1);
+  const y = (v) => (H - 4 - ((v - lo) / (hi - lo)) * (H - 10)).toFixed(1);
+  const line = pts.map((p) => `${x(p.t)},${y(p.depth)}`).join(' ');
+  const area = `${x(pts[0].t)},${H} ${line} ${x(pts.at(-1).t)},${H}`;
+  const marks = [48, 24].map((h) => { const mx = x(t1 - h * 3600e3); return `<line class="ns-mark" x1="${mx}" x2="${mx}" y1="0" y2="${H}"/>`; }).join('');
+  // Once-a-day readings get a dot each: a zero-length line with round ends, which stays round
+  // when the chart stretches to fit the row (a circle would turn into an oval).
+  const dots = row.kind === 'daily' ? pts.map((p) => `<line class="ns-dot" x1="${x(p.t)}" x2="${x(p.t)}" y1="${y(p.depth)}" y2="${y(p.depth)}"/>`).join('') : '';
+  return `<div class="ns-chart"><svg class="ns-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${marks}<polygon points="${area}"/><polyline points="${line}"/>${dots}</svg>
+    <div class="ns-axis"><span>3 days ago</span><span>now</span></div></div>`;
+}
+
+function nearbyStationsHTML(r, rows) {
+  const t1 = Date.now();
+  const [bl, bo] = r.base || [r.lat, r.lon];
+  const picked = pickedStation(r)?.id, def = r.stations[0]?.id;
+  const shown = rows.filter((x) => !x.missing), gone = rows.filter((x) => x.missing);
+  const fmtDay = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const NOTE = {
+    mixed: 'Hour by hour for the last 30 hours, once a day before that. Our copy of this network updates every 3 hours.',
+    daily: 'Read once a day by an observer. The 24 and 48 hour numbers are the new snow they measured.',
+  };
+  const item = (x) => {
+    const s = x.st;
+    const mi = Math.round(kmBetween(bl, bo, s.lat, s.lon) * 0.621);
+    const tags = [s.id === def && '<span class="ns-tag">default</span>', s.id === picked && s.id !== def && '<span class="ns-tag">your pick</span>'].filter(Boolean).join('');
+    const label = x.kind === 'daily' ? 'new snow' : 'change';
+    const when = x.kind === 'daily' ? `Read the morning of ${fmtDay(x.readDay)}` : `Last reading ${fmtWhen(x.last)}`;
+    const foot = [when, x.tempF != null && `${Math.round(x.tempF)}°F`, NOTE[x.kind]].filter(Boolean).join(' · ');
+    return `<li class="ns-row">
+      <div class="ns-head"><span class="ns-name">${escHtml(s.name)}</span>${tags}
+        <span class="ns-meta">${mi} mi · ${Math.round(mToFt(s.elev)).toLocaleString()} ft · ${STATION_KIND[s.source]}</span></div>
+      <div class="ns-body">${nearbySpark(x, t1)}
+        <div class="ns-nums">
+          <div><b class="${x.d24 >= 1 ? 'up' : ''}">${fmtChange(x.d24, x.approx24)}</b><small>24 hr ${label}</small></div>
+          <div><b class="${x.d48 >= 1 ? 'up' : ''}">${fmtChange(x.d48, x.approx48)}</b><small>48 hr ${label}</small></div>
+          <div><b>${fmtIn(x.depth)}</b><small>on the ground</small></div>
+        </div>
+      </div>
+      <div class="ns-foot">${foot}</div>
+    </li>`;
+  };
+  const dropped = gone.length ? `<p class="hint">No recent readings from ${gone.map((x) => `${escHtml(x.st.name)} (${x.missing})`).join(', ')}.</p>` : '';
+  if (!shown.length) return `<p class="hint">None of the stations near ${escHtml(r.name)} has a recent reading right now.</p>${dropped}`;
+  return `<ul class="ns-list">${shown.map(item).join('')}</ul>${dropped}
+    <p class="hint">Each line is snow depth over the last 3 days, oldest on the left; the faint marks are 48 and 24 hours ago. The 24 and 48 hour changes are in snow depth, so settling snow can show as a small drop, and sensors wobble by an inch or so. A ~ means part of the change comes from a once-a-day reading. Distances are from the base area. Stations off the hill can read high or low.</p>`;
+}
+
 // ---------- hourly charts ----------
 
 // Three stacked panels sharing one time axis (snow, temperature, wind), each with
 // its own scale and units. Hover or tap shows the exact values for that hour.
 const hourlyData = new Map(); // chart id -> { hours, padL, step }
 let hourlySeq = 0;
+
+// Snow, mix or rain for one hour, from how much of its water fell as rain (the same cut-offs as
+// precipClass: over 70% rain is rain, over 25% is mix). '' when almost nothing falls (< 0.1 mm).
+function hourPrecipType(h) {
+  const water = (h.swe || 0) + (h.rain || 0);
+  if (water < 0.1) return '';
+  const share = (h.rain || 0) / water;
+  return share > 0.7 ? 'rain' : share > 0.25 ? 'mix' : 'snow';
+}
+// Rain hours share the snow axis as snow-equivalent: 1 mm of water draws like ~0.4" of snow (10:1).
+const RAIN_BAR_PER_MM = 10 / 25.4;
+const hourBarIn = (h) => (['rain', 'mix'].includes(hourPrecipType(h)) ? h.snow + (h.rain || 0) * RAIN_BAR_PER_MM : h.snow);
+const hourSnowLevel = (h) => (h.freezeFt == null ? null : h.freezeFt - SNOW_BELOW_FREEZE_FT);
 
 function hourlyChart(hours) {
   if (!hours.length) return '';
@@ -769,10 +925,17 @@ function hourlyChart(hours) {
   const W = 720, padL = 46, padR = 10, n = hours.length, step = (W - padL - padR) / n;
   hourlyData.set(id, { hours, padL, step });
   const x = (i) => padL + step * (i + 0.5);
-  const P = { snow: { y: 48, h: 80 }, temp: { y: 158, h: 76 }, wind: { y: 264, h: 54 } };
+  const P = { snow: { y: 48, h: 80 }, sl: { y: 158, h: 60 }, temp: { y: 248, h: 76 }, wind: { y: 354, h: 54 } };
   const H = P.wind.y + P.wind.h + 26;
   const nice = (v, steps) => steps.find((s) => s >= v) ?? Math.ceil(v);
-  const snowMax = nice(Math.max(...hours.map((h) => h.snow)), [0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3]);
+  const snowMax = nice(Math.max(...hours.map(hourBarIn)), [0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3]);
+  const anyRain = hours.some((h) => ['rain', 'mix'].includes(hourPrecipType(h)));
+  // Snow level panel: the resort's base to summit plus room around it; a far-off snow level pins to the edge.
+  const el = resort().elevations, eFt = { base: mToFt(el.base), mid: mToFt(el.mid), summit: mToFt(el.summit) };
+  const slv = hours.map(hourSnowLevel), slKnown = slv.filter((v) => v != null);
+  let sLo = Math.floor((Math.min(eFt.base, ...slKnown) - 500) / 1000) * 1000, sHi = Math.ceil((Math.max(eFt.summit, ...slKnown) + 500) / 1000) * 1000;
+  sLo = Math.max(0, sLo, Math.floor((eFt.base - 4000) / 1000) * 1000);
+  sHi = Math.min(sHi, Math.ceil((eFt.summit + 4000) / 1000) * 1000);
   const temps = hours.map((h) => h.tempF);
   let tLo = Math.floor(Math.min(...temps) / 10) * 10, tHi = Math.ceil(Math.max(...temps) / 10) * 10;
   if (tHi - tLo < 20) tHi = tLo + 20;
@@ -780,10 +943,12 @@ function hourlyChart(hours) {
   const ys = (v) => P.snow.y + P.snow.h * (1 - v / snowMax);
   const yt = (v) => P.temp.y + P.temp.h * (1 - (v - tLo) / (tHi - tLo));
   const yw = (v) => P.wind.y + P.wind.h * (1 - v / wMax);
+  const ysl = (v) => P.sl.y + P.sl.h * (1 - (Math.min(sHi, Math.max(sLo, v)) - sLo) / (sHi - sLo));
   const left = x(0) - step / 2, right = x(n - 1) + step / 2;
   const hourLbl = (hr) => (hr === 0 ? '12a' : hr === 12 ? '12p' : hr < 12 ? `${hr}a` : `${hr - 12}p`);
 
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hourly snowfall, temperature and wind">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Hourly snow and rain, snow level, temperature and wind">`;
+  s += `<defs><pattern id="${id}-mix" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="mix-a" width="6" height="6"/><rect class="mix-b" width="3" height="6"/></pattern></defs>`;
   // Lift hours, shaded behind all three panels.
   hours.forEach((h, i) => {
     if (h.hour >= LIFTS_OPEN && h.hour < LIFTS_CLOSE) s += `<rect class="lift-hrs" x="${x(i) - step / 2}" y="${P.snow.y}" width="${step}" height="${P.wind.y + P.wind.h - P.snow.y}"/>`;
@@ -806,13 +971,32 @@ function hourlyChart(hours) {
     s += `<text class="panel-title" x="${padL}" y="${p.y - 6}">${title}</text>`;
     for (const v of ticks) s += `<line class="grid" x1="${left}" x2="${right}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
   };
-  panel(P.snow, 'Snow per hour', [0, snowMax / 2, snowMax], ys, (v) => (v ? `${+v.toFixed(2)}"` : '0'));
+  panel(P.snow, anyRain ? 'Snow and rain per hour' : 'Snow per hour', [0, snowMax / 2, snowMax], ys, (v) => (v ? `${+v.toFixed(2)}"` : '0'));
+  if (anyRain) s += `<text class="panel-note" x="${right}" y="${P.snow.y - 6}" text-anchor="end">rain drawn as snow at 10:1 (1 mm ≈ 0.4")</text>`;
+  if (slKnown.length) panel(P.sl, 'Snow level', [sLo, (sLo + sHi) / 2, sHi], ysl, fmtFt);
   panel(P.temp, 'Temperature', [tLo, (tLo + tHi) / 2, tHi], yt, (v) => `${Math.round(v)}°`);
   panel(P.wind, 'Wind', [0, wMax / 2, wMax], yw, (v) => `${v}`);
-  // Snow bars.
+  // Precipitation bars, colored snow, mix or rain.
   hours.forEach((h, i) => {
-    if (h.snow >= 0.01) s += `<rect class="hr-snow" x="${x(i) - step * 0.42}" y="${ys(h.snow)}" width="${step * 0.84}" height="${ys(0) - ys(h.snow)}"/>`;
+    const type = hourPrecipType(h), v = hourBarIn(h);
+    if (type === 'rain' || type === 'mix') s += `<rect class="hr-${type}" ${type === 'mix' ? `fill="url(#${id}-mix)"` : ''} x="${x(i) - step * 0.42}" y="${ys(v)}" width="${step * 0.84}" height="${ys(0) - ys(v)}"/>`;
+    else if (h.snow >= 0.01) s += `<rect class="hr-snow" x="${x(i) - step * 0.42}" y="${ys(h.snow)}" width="${step * 0.84}" height="${ys(0) - ys(h.snow)}"/>`;
   });
+  // Snow level: rain below the line, snow above. Base and summit (and mid when it's the pick) as
+  // dashed references; the line is bold where something is falling, faint where it's dry.
+  if (slKnown.length) {
+    for (const k of ['base', 'mid', 'summit']) {
+      if (k === 'mid' && state.elev !== 'mid') continue;
+      const on = k === state.elev ? 'on' : '';
+      s += `<line class="sl-ref ${on}" x1="${left}" x2="${right}" y1="${ysl(eFt[k])}" y2="${ysl(eFt[k])}"/><text class="sl-lbl ${on}" x="${k === 'mid' ? right - 4 : left + 4}" y="${ysl(eFt[k]) - 3}" text-anchor="${k === 'mid' ? 'end' : 'start'}">${k[0].toUpperCase() + k.slice(1)} ${fmtFtFull(eFt[k])}</text>`;
+    }
+    s += `<path class="hr-sl-dry" d="${slv.map((v, i) => (v == null ? '' : `${i && slv[i - 1] != null ? 'L' : 'M'}${x(i).toFixed(1)},${ysl(v).toFixed(1)}`)).join('')}"/>`;
+    const mid = (a, b) => (a == null || b == null ? a ?? b : (a + b) / 2);
+    const wet = hours.map((h, i) => (slv[i] != null && (h.swe || 0) + (h.rain || 0) > 0.1
+      ? `M${(x(i) - step / 2).toFixed(1)},${ysl(mid(slv[i - 1], slv[i])).toFixed(1)}L${x(i).toFixed(1)},${ysl(slv[i]).toFixed(1)}L${(x(i) + step / 2).toFixed(1)},${ysl(mid(slv[i], slv[i + 1])).toFixed(1)}` : '')).join('');
+    if (wet) s += `<path class="hr-sl" d="${wet}"/>`;
+    s += `<text class="panel-note" x="${right}" y="${P.sl.y - 6}" text-anchor="end">rain below the line, snow above · bold while it's falling</text>`;
+  }
   // Temperature, with the freezing line labeled.
   if (tLo < 32 && tHi > 32) s += `<line class="freeze" x1="${left}" x2="${right}" y1="${yt(32)}" y2="${yt(32)}"/><text class="freeze-lbl" x="${right - 2}" y="${yt(32) - 4}" text-anchor="end">32° freezing</text>`;
   const path = (vals, y) => vals.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
@@ -824,7 +1008,7 @@ function hourlyChart(hours) {
   hours.forEach((h, i) => { if (h.hour % 6 === 0) s += `<text class="axis" x="${x(i)}" y="${H - 8}" text-anchor="middle">${hourLbl(h.hour)}</text>`; });
   s += `<line class="hc-cursor" x1="0" x2="0" y1="${P.snow.y - 4}" y2="${P.wind.y + P.wind.h}"/>`;
   return `<div class="hourly-chart" data-chart="${id}"><div class="hc-scroll">${s}</svg></div><div class="hc-tip" hidden></div>
-    <p class="legend"><span><i class="sw sw-snow"></i>Snow</span><span><i class="sw sw-temp"></i>Temperature</span><span><i class="sw sw-wind"></i>Wind</span>
+    <p class="legend"><span><i class="sw sw-snow"></i>Snow</span><span><i class="sw sw-mix"></i>Mix</span><span><i class="sw sw-rain"></i>Rain</span><span><i class="sw sw-sl"></i>Snow level</span><span><i class="sw sw-temp"></i>Temperature</span><span><i class="sw sw-wind"></i>Wind</span>
       <span><i class="sw sw-gust"></i>Gusts</span><span><i class="sw sw-lift"></i>Lifts open (9a–4p)</span></p></div>`;
 }
 
@@ -850,7 +1034,11 @@ function onHourlyPointer(e) {
   const cx = data.padL + data.step * (i + 0.5);
   cursor.setAttribute('x1', cx); cursor.setAttribute('x2', cx); cursor.classList.add('on');
   const when = `${dayLabel(h.date, state.todayStr).short} ${new Date(`${h.time}:00`).toLocaleTimeString('en-US', { hour: 'numeric' })}`;
-  tip.innerHTML = `<b>${when}</b><br>Snow ${h.snow >= 0.01 ? `${h.snow.toFixed(2)}"` : 'none'}${h.pop != null ? ` · ${h.pop}% chance` : ''}<br>
+  const type = hourPrecipType(h), rainIn = mmToIn(h.rain || 0), sl = hourSnowLevel(h);
+  const precip = type === 'rain' ? `Rain ${rainIn.toFixed(2)}"${h.snow >= 0.01 ? `, snow ${h.snow.toFixed(2)}"` : ''}`
+    : type === 'mix' ? `Mix: snow ${h.snow.toFixed(2)}", rain ${rainIn.toFixed(2)}"`
+    : `Snow ${h.snow >= 0.01 ? `${h.snow.toFixed(2)}"` : 'none'}`;
+  tip.innerHTML = `<b>${when}</b><br>${precip}${h.pop != null ? ` · ${h.pop}% chance` : ''}<br>${sl != null ? `Snow level ${fmtFtFull(sl)}<br>` : ''}
     ${Math.round(h.tempF)}°F, feels ${Math.round(h.feelsF)}°<br>Wind ${compass(h.dir)} ${Math.round(h.wind)}, gusts ${Math.round(h.gust)} mph`;
   tip.hidden = false;
   const box = wrap.getBoundingClientRect();
@@ -866,6 +1054,227 @@ function renderHourly() {
   const hours = upcoming().flatMap((d) => d.hours).filter((h) => h.time >= now).slice(0, 72);
   $('hourly').innerHTML = hours.length ? hourlyChart(hours) : '';
 }
+
+// ---------- last 15 days of weather (History tab, folded shut) ----------
+
+// Model weather for each hour of the last 15 days at the elevation on screen, for spotting
+// freeze-thaw crusts and rain. It's one small Open-Meteo request from the visitor's browser,
+// made only once the fold is opened and kept for the visit per mountain and elevation.
+const PAST_WX_DAYS = 15;
+const pastWxCache = new Map(); // `${resortId}:${elevM}` -> promise of { hours, savedCopy }
+function fetchPastWeather(r, elevM) {
+  const key = `${r.id}:${elevM}`;
+  if (!pastWxCache.has(key)) {
+    const q = new URLSearchParams({
+      latitude: r.lat, longitude: r.lon, elevation: elevM,
+      // Not Open-Meteo's best match: in the US that leans on HRRR, whose past hours hold almost no precipitation.
+      hourly: 'temperature_2m,precipitation,snowfall,wind_speed_10m', models: 'ecmwf_ifs',
+      past_days: PAST_WX_DAYS, forecast_days: 1, timezone: r.tz, wind_speed_unit: 'mph',
+    });
+    const p = fetchJSON(`https://api.open-meteo.com/v1/forecast?${q}`).then((data) => {
+      // An offline copy isn't kept, so the next open tries the network again.
+      if (data.savedCopy) pastWxCache.delete(key);
+      return { hours: pastWxHours(data, r.tz), savedCopy: data.savedCopy || null };
+    });
+    p.catch(() => pastWxCache.delete(key)); // a failed load is tried again on the next open
+    pastWxCache.set(key, p);
+  }
+  return pastWxCache.get(key);
+}
+
+// The hours that are over, 15 days' worth. Snow uses the forecast's temperature-based ratio
+// (without the station calibration); rain is whatever fell that wasn't snow.
+function pastWxHours(data, tz) {
+  const h = data.hourly, now = nowLocalHour(tz), out = [];
+  (h?.time || []).forEach((t, i) => {
+    const c = h.temperature_2m?.[i];
+    if (t > now || c == null) return;
+    const precip = h.precipitation?.[i];
+    const sweMm = snowWaterMm(h.snowfall?.[i] ?? 0, precip);
+    const rainMm = Math.max(0, (precip ?? 0) - sweMm);
+    out.push({
+      time: t, date: t.slice(0, 10), hour: +t.slice(11, 13), tempF: cToF(c), sweMm, rainMm,
+      snowIn: mmToIn(sweMm) * snowRatio(c, h.wind_speed_10m?.[i] ?? 0), rainIn: mmToIn(rainMm),
+    });
+  });
+  return out.slice(-PAST_WX_DAYS * 24);
+}
+
+// Thaws: stretches above freezing. One starts once the air reaches 33°F and ends once it's
+// back down to 31°F, so a temperature hovering right at 32° doesn't count as a string of thaws.
+// { from, to, peak }: to is the first hour back below freezing (missing while still thawing).
+const WET_MM = 0.1; // an hour counts as rainy or snowy from this much water
+function pastThaws(hours) {
+  const thaws = [];
+  let cur = hours[0]?.tempF > 32 ? { from: hours[0], early: true, peak: -Infinity } : null;
+  for (const h of hours) {
+    if (!cur && h.tempF >= 33) cur = { from: h, peak: -Infinity };
+    if (!cur) continue;
+    if (h.tempF <= 31) { cur.to = h; thaws.push(cur); cur = null; } else cur.peak = Math.max(cur.peak, h.tempF);
+  }
+  if (cur) thaws.push(cur);
+  return thaws;
+}
+
+const pwWhen = (h) => new Date(`${h.time}:00`).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric' });
+const pwHour = (h) => new Date(`${h.time}:00`).toLocaleTimeString('en-US', { hour: 'numeric' });
+const pwRain = (x) => (x < 0.005 ? 'none' : x < 0.1 ? `${x.toFixed(2)}"` : `${x.toFixed(1)}"`);
+
+let pastWxDrawn = null; // { hours, padL, step } for the chart's tap/hover readout
+
+// Temperature with the freezing line and thaws shaded, and below it each hour's rain and snow
+// (bar height = water, so a rainy hour and a snowy hour compare fairly).
+function pastWxChart(hours, thaws) {
+  const W = 720, padL = 40, padR = 10, n = hours.length, step = (W - padL - padR) / n;
+  pastWxDrawn = { hours, padL, step };
+  const x = (i) => padL + step * (i + 0.5);
+  const T = { y: 22, h: 120 }, P = { y: 168, h: 36 };
+  const H = P.y + P.h + 22;
+  const left = padL, right = W - padR;
+  const temps = hours.map((h) => h.tempF);
+  const tLo = Math.min(20, Math.floor(Math.min(...temps) / 10) * 10);
+  const tHi = Math.max(40, Math.ceil(Math.max(...temps) / 10) * 10);
+  const yt = (v) => T.y + T.h * (1 - (v - tLo) / (tHi - tLo));
+  const wMax = Math.max(1, ...hours.map((h) => h.sweMm + h.rainMm));
+  const bar = (mm) => (mm < WET_MM ? 0 : Math.max(1.5, (P.h * mm) / wMax));
+  const idx = new Map(hours.map((h, i) => [h.time, i]));
+
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperature, rain and snow for each hour of the last 15 days">`;
+  for (const t of thaws) {
+    const a = idx.get(t.from.time), b = t.to ? idx.get(t.to.time) : n;
+    s += `<rect class="pw-thaw" x="${(x(a) - step / 2).toFixed(1)}" y="${T.y}" width="${((b - a) * step).toFixed(1)}" height="${T.h}"/>`;
+  }
+  // Day separators, with the date under each full day.
+  const starts = hours.map((h, i) => (i === 0 || h.hour === 0 ? i : -1)).filter((i) => i >= 0);
+  let lastMonth = null;
+  starts.forEach((a, k) => {
+    const b = starts[k + 1] ?? n;
+    const x0 = x(a) - step / 2, x1 = x(b - 1) + step / 2;
+    if (a > 0) s += `<line class="day-sep" x1="${x0.toFixed(1)}" x2="${x0.toFixed(1)}" y1="${T.y}" y2="${P.y + P.h}"/>`;
+    if (x1 - x0 < 30) return;
+    const d = new Date(`${hours[a].date}T12:00:00`);
+    const mon = d.toLocaleDateString('en-US', { month: 'short' });
+    s += `<text class="axis" x="${((x0 + x1) / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${mon !== lastMonth ? `${mon} ` : ''}${d.getDate()}</text>`;
+    lastMonth = mon;
+  });
+  // Temperature scale, the freezing line and the hourly temperature.
+  s += `<text class="panel-title" x="${padL}" y="${T.y - 8}">Temperature</text>`;
+  const tStep = tHi - tLo > 50 ? 20 : 10;
+  for (let v = tLo; v <= tHi; v += tStep) s += `<line class="grid" x1="${left}" x2="${right}" y1="${yt(v)}" y2="${yt(v)}"/><text class="axis" x="${padL - 6}" y="${yt(v) + 4}" text-anchor="end">${v}°</text>`;
+  s += `<line class="freeze" x1="${left}" x2="${right}" y1="${yt(32)}" y2="${yt(32)}"/><text class="freeze-lbl" x="${right - 2}" y="${yt(32) - 4}" text-anchor="end">32° freezing</text>`;
+  s += `<path class="hr-temp" d="${temps.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${yt(v).toFixed(1)}`).join('')}"/>`;
+  // Rain and snow: snow at the bottom of each bar, rain stacked on top.
+  s += `<text class="panel-title" x="${padL}" y="${P.y - 6}">Rain and snow</text>`;
+  s += `<line class="grid" x1="${left}" x2="${right}" y1="${P.y + P.h}" y2="${P.y + P.h}"/>`;
+  hours.forEach((h, i) => {
+    const bs = bar(h.sweMm), br = bar(h.rainMm), bx = (x(i) - step / 2).toFixed(1), bw = step.toFixed(2);
+    if (bs) s += `<rect class="pw-snow" x="${bx}" y="${(P.y + P.h - bs).toFixed(1)}" width="${bw}" height="${bs.toFixed(1)}"/>`;
+    if (br) s += `<rect class="pw-rain" x="${bx}" y="${(P.y + P.h - bs - br).toFixed(1)}" width="${bw}" height="${br.toFixed(1)}"/>`;
+  });
+  s += `<line class="hc-cursor" x1="0" x2="0" y1="${T.y}" y2="${P.y + P.h}"/>`;
+  return `<div class="hourly-chart pw-chart"><div class="hc-scroll">${s}</svg></div><div class="hc-tip" hidden></div>
+    <p class="legend"><span><i class="sw sw-temp"></i>Temperature</span><span><i class="sw sw-thaw"></i>Above freezing</span>
+      <span><i class="sw sw-snow"></i>Snow</span><span><i class="sw sw-rain"></i>Rain</span></p></div>`;
+}
+
+// Hover (desktop) or tap (phone) the chart to see that hour.
+function onPastWxPointer(e) {
+  const wrap = document.querySelector('.pw-chart');
+  if (!wrap) return;
+  const tip = wrap.querySelector('.hc-tip'), cursor = wrap.querySelector('.hc-cursor'), svg = wrap.querySelector('svg');
+  const hide = () => { tip.hidden = true; cursor.classList.remove('on'); };
+  if (!pastWxDrawn || !svg || !wrap.contains(e.target)) { hide(); return; }
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const i = Math.floor((p.x - pastWxDrawn.padL) / pastWxDrawn.step);
+  const h = pastWxDrawn.hours[i];
+  if (!h) { hide(); return; }
+  const cx = pastWxDrawn.padL + pastWxDrawn.step * (i + 0.5);
+  cursor.setAttribute('x1', cx); cursor.setAttribute('x2', cx); cursor.classList.add('on');
+  const wet = [h.sweMm >= WET_MM && `Snow ${h.snowIn.toFixed(1)}"`, h.rainMm >= WET_MM && `Rain ${h.rainIn.toFixed(2)}"`].filter(Boolean);
+  tip.innerHTML = `<b>${pwWhen(h)}</b><br>${Math.round(h.tempF)}°F${h.tempF > 32 ? ', above freezing' : ''}<br>${wet.join(' · ') || 'Dry'}`;
+  tip.hidden = false;
+  const box = wrap.getBoundingClientRect();
+  tip.style.left = `${Math.min(Math.max(8, e.clientX - box.left + 14), box.width - tip.offsetWidth - 8)}px`;
+  tip.style.top = `${Math.max(0, e.clientY - box.top - tip.offsetHeight - 14)}px`;
+}
+document.addEventListener('pointermove', onPastWxPointer);
+document.addEventListener('pointerdown', onPastWxPointer);
+
+function pastWxHTML({ hours, savedCopy }, elevM) {
+  if (hours.length < 48) return '<p class="hint">The weather service sent too little data for this spot. Close and reopen to try again.</p>';
+  const thaws = pastThaws(hours);
+  const cycles = thaws.filter((t) => t.to).length;
+  const above = hours.filter((h) => h.tempF > 32).length;
+  const rain = sum(hours.map((h) => h.rainIn)), snow = sum(hours.map((h) => h.snowIn));
+  const rainHrs = hours.filter((h) => h.rainMm >= WET_MM).length, snowHrs = hours.filter((h) => h.sweMm >= WET_MM).length;
+  const warmest = Math.max(...hours.map((h) => h.tempF));
+  const stat = (k, v, r) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="r">${r}</div></div>`;
+  const tiles = stat('Freeze-thaw cycles', cycles, 'thawed, then refroze')
+    + stat('Hours above 32°F', above, `warmest ${Math.round(warmest)}°F`)
+    + stat('Rain', pwRain(rain), rainHrs ? `in ${rainHrs} hour${rainHrs === 1 ? '' : 's'}` : 'no rainy hours')
+    + stat('Snow', fmtIn(snow), snowHrs ? `in ${snowHrs} hour${snowHrs === 1 ? '' : 's'}` : 'no snowy hours');
+
+  // What the surface likely went through most recently.
+  const last = thaws.at(-1);
+  let line;
+  if (!last) {
+    line = above
+      ? 'The air only just touched 32°F, never a real thaw.'
+      : 'The air stayed below freezing the whole time. Sun can still soften and crust south-facing slopes.';
+  } else if (!last.to) {
+    line = last.early && thaws.length === 1
+      ? `Above freezing the whole 15 days (high ${Math.round(last.peak)}°F).`
+      : `Above freezing now, since ${pwWhen(last.from)} (high so far ${Math.round(last.peak)}°F).`;
+  } else {
+    const since = sum(hours.filter((h) => h.time >= last.to.time).map((h) => h.snowIn));
+    const end = last.to.date === last.from.date ? pwHour(last.to) : pwWhen(last.to);
+    line = `Last thaw: ${last.early ? `from before ${pwWhen(last.from)}` : pwWhen(last.from)} to ${end}, high ${Math.round(last.peak)}°F. `
+      + (since >= 0.5 ? `About ${fmtIn(since)} of snow has fallen since it refroze.` : 'Little or no snow since it refroze, so slopes that softened have likely set up firm or crusty.');
+  }
+  const from = hours[0];
+  return `<p class="hint">Model estimates for ${ftLabel(elevM)}, ${pwWhen(from)} to now. Not measured: the station's measured snow is in Snowfall history above.${savedCopy ? ` Offline: this is the copy saved ${savedCopy.at ? ago(savedCopy.at) : 'earlier'}.` : ''}</p>
+    <div class="summary small">${tiles}</div>
+    <p class="pw-line">${line}</p>
+    ${pastWxChart(hours, thaws)}
+    <p class="hint">A thaw counts once the air reaches 33°F and ends when it drops back to 31°F, so temperatures hovering at 32° don't count as many cycles. Snow is the model's snow water turned into inches with the same temperature-based ratio as the forecast, without the station tuning. Data: the European model (ECMWF), from Open-Meteo.</p>`;
+}
+
+// Fills the fold for the mountain and elevation on screen, only while it's open on the History tab.
+let pastWxSeq = 0;
+async function showPastWeather() {
+  const card = $('pastWxCard');
+  if (!card.open || state.view !== 'resort' || state.tab !== 'history') return;
+  const r = resort(), elevM = r.elevations[state.elev], key = `${r.id}:${elevM}`;
+  if (card.dataset.shown === key) return;
+  card.dataset.shown = key;
+  const seq = ++pastWxSeq;
+  pastWxDrawn = null;
+  $('pastWx').innerHTML = '<p class="hint">Loading the last 15 days…</p>';
+  try {
+    const res = await fetchPastWeather(r, elevM);
+    if (seq !== pastWxSeq) return;
+    $('pastWx').innerHTML = pastWxHTML(res, elevM);
+    // Open on the newest days; older ones are a swipe to the left on a phone.
+    const sc = document.querySelector('#pastWx .hc-scroll');
+    if (sc) sc.scrollLeft = sc.scrollWidth;
+  } catch (e) {
+    if (seq !== pastWxSeq) return;
+    delete card.dataset.shown; // tried again on the next open
+    $('pastWx').innerHTML = `<p class="status err">Couldn't load the last 15 days: ${escHtml(e.message)}. Close and reopen to try again.</p>`;
+  }
+}
+// Another mountain starts with the fold shut, so browsing mountains on History fetches nothing.
+function resetPastWeather() {
+  const card = $('pastWxCard');
+  card.open = false;
+  delete card.dataset.shown;
+  pastWxSeq++;
+  pastWxDrawn = null;
+  $('pastWx').innerHTML = '';
+}
+$('pastWxCard').addEventListener('toggle', showPastWeather);
 
 // ---------- avalanche danger ----------
 
@@ -1145,7 +1554,8 @@ async function renderAbout() {
     ${stats ? `<div class="report-grid">${stats}</div>` : ''}
     ${missing.length ? `<p class="hint">Not listed in our sources: ${missing.join(', ')}.</p>` : ''}
     ${terrain}
-    ${passes.length ? `<h3 class="sub-head">Passes</h3><p class="about-pass">${passBadges(r.id)} ${passes.length > 1 ? 'are' : 'is'} good here. Partner resorts can have blackout dates or day limits.</p>` : `<h3 class="sub-head">Passes</h3><p class="hint">Not on the Epic, Ikon or Indy pass.</p>`}
+    ${passes.length ? `<h3 class="sub-head">Passes</h3><p class="about-pass">${passLinks(r.id)} ${passes.length > 1 ? 'are' : 'is'} good here. Partner resorts can have blackout dates or day limits. Tap a pass to see all its mountains, ranked by the snow coming.</p>` : `<h3 class="sub-head">Passes</h3><p class="hint">Not on the Epic, Ikon or Indy pass.</p>`}
+    <p class="about-more"><a href="${browseHref(null, r.state)}">Every ${escHtml(STATE_NAMES[r.state] || r.state)} mountain, ranked by the snow coming →</a></p>
     <h3 class="sub-head">Getting there</h3><ul class="about-list">${where}</ul>
     <div class="road-links">${links}</div>
     <p class="hint about-credit">Sources: ${a.wiki ? `the <a href="${escHtml(a.wiki.url)}" target="_blank" rel="noopener">Wikipedia article</a> (CC BY-SA 4.0), ` : ''}OpenStreetMap contributors via OpenSkiMap (ODbL) and OurAirports. Airport distances are straight-line. Listed elevations are checked against the mapped lifts, and lift counts against OpenStreetMap; numbers the sources disagree on are left out.</p>`;
@@ -1386,11 +1796,12 @@ function dayDetail(d, lead) {
       <td>${Math.round(h.rh)}%</td><td>${Math.round(h.cloud)}%</td><td>${h.freezeFt ? (Math.round((h.freezeFt - 1000) / 100) * 100).toLocaleString() : ''}</td></tr>`;
   }).join('');
   return `<div class="detail">
+    <p class="d-summary">${daySummary(d)}</p>
     <dl>
       <dt>Before lifts open</dt><dd>${fmtIn(d.overnight)}</dd>
       <dt>While lifts open</dt><dd>${fmtIn(d.lifts)}</dd>
       ${r ? `<dt>Could be</dt><dd>${fmtRange(r.lo, r.hi)}${conf ? ` · ${conf.toLowerCase()} confidence` : ''}</dd>` : ''}
-      ${powderQuality(d) ? `<dt>Powder quality</dt><dd><span class="pq">${flakesHTML(powderQuality(d).flakes)}</span> ${powderQuality(d).label}</dd>` : ''}
+      ${powderTimesHTML(d)}
       ${d.pop != null ? `<dt>Chance of precip</dt><dd>${d.pop}%</dd>` : ''}
       ${trendOf(d) ? `<dt>Forecast trend</dt><dd>${trendText(trendOf(d))}</dd>` : ''}
       ${agreementOf(d) ? `<dt>Models showing snow</dt><dd>${agreementOf(d).agree} of ${agreementOf(d).total}</dd>` : ''}
@@ -1426,10 +1837,11 @@ function renderDays() {
         <span class="d-day"><b>${lbl.short === 'Today' || lbl.short === 'Tmw' ? lbl.short : lbl.wk}</b><small>${lbl.md}</small></span>
         <span class="d-icon">${icon(d)}</span>
         <span class="d-snow ${d.snow >= POWDER_DAY_IN ? 'big' : ''}">${fmtIn(d.snow)}</span>
-        <span class="d-type">${type ? `<span class="${type.cls}">${type.label}</span>` : d.rainIn >= 0.05 ? '<span class="t-rain">Rain</span>' : ''}${trendChip(d)}${agreeChip(d)}${windChip(d)}${rainChip(d)}${skyChip(d)}${crowdChip(d)}</span>
+        <span class="d-type">${type ? `<span class="${type.cls}">${type.label}</span>` : d.rainIn >= 0.05 ? '<span class="t-rain">Rain</span>' : ''}${trendChip(d)}${agreeChip(d)}${windChip(d)}${gustChip(d)}${rainChip(d)}${mixChip(d)}${skyChip(d)}${crowdChip(d)}</span>
         <span class="d-temp">${Math.round(d.hi)}° <small>${Math.round(d.lo)}°</small></span>
         <span class="d-wind">${compass(d.dir)} ${Math.round(d.wind)}<small> mph</small></span>
         <span class="d-chev">›</span>
+        <span class="d-sum">${daySummary(d)}</span>
       </button>
       ${open ? dayDetail(d, i) : ''}
     </div>`;
@@ -1441,7 +1853,275 @@ function selectDay(date, scroll) {
   state.selected = state.selected === date && !scroll ? null : date;
   renderDays();
   renderSnowSummary();
+  renderPowderRating();
   if (scroll && state.selected) document.querySelector(`.drow[data-date="${date}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ---------- powder by time of day, day summaries, snowmaking, day flags ----------
+// All worked out from the ski day's own hours with fixed rules (no extra requests).
+
+// A ski day's hours by when they fall. Like the rest of the page, an hour counts at its
+// time stamp: night = 4 pm the day before to 9 am, morning = 9 am to noon,
+// midday-to-3 = noon to 3 pm, late = 3 pm until lifts close.
+const NOON = 12, MID_AFTERNOON = 15;
+function partOf(h, d) {
+  if (h.date !== d.date || h.hour < LIFTS_OPEN) return 'night';
+  if (h.hour < NOON) return 'morning';
+  return h.hour < MID_AFTERNOON ? 'afternoon' : 'late';
+}
+function dayParts(d) {
+  const parts = { night: [], morning: [], afternoon: [], late: [] };
+  for (const h of d.hours || []) if (!h.empty) parts[partOf(h, d)].push(h);
+  return parts;
+}
+
+// Powder by time of day. Each period counts the snow that fell since the one before at full
+// weight and earlier snow at a share, since it gets skied off (first chair: everything since
+// 4 pm; midday: 9–noon plus half the night's; afternoon: noon–3 plus half the morning's and a
+// quarter of the night's). Same dryness, wind and thresholds as powderQuality, so on a typical
+// overnight storm the first-chair rating matches the day's. Rain on the snow knocks it down.
+const POWDER_PERIODS = [
+  { key: 'first', label: 'First chair', at: '9 am', since: '4 pm', weights: { night: 1 } },
+  { key: 'midday', label: 'Midday', at: 'noon', since: '9 am', weights: { night: 0.5, morning: 1 } },
+  { key: 'afternoon', label: 'Afternoon', at: '3 pm', since: 'noon', weights: { night: 0.25, morning: 0.5, afternoon: 1 } },
+];
+const POWDER_LEVELS = [null,
+  { key: 'okay', label: 'Okay', flakes: 1 }, { key: 'good', label: 'Good', flakes: 2 }, { key: 'excellent', label: 'Excellent', flakes: 3 }];
+const dryFactor = (slr) => (!slr ? 1 : slr >= 15 ? 1.25 : slr >= 11.5 ? 1.1 : slr >= 8 ? 1 : 0.7);
+const windFactor = (gust) => (gust >= 40 ? 0.7 : gust >= 30 ? 0.85 : 1);
+function periodPowder(d, p, parts = dayParts(d)) {
+  let snow = 0, swe = 0, rain = 0, gust = 0, fresh = 0;
+  for (const [part, w] of Object.entries(p.weights)) {
+    for (const h of parts[part]) {
+      snow += w * h.snow; swe += w * h.swe; rain += w * h.rain;
+      gust = Math.max(gust, h.gust ?? 0); // wind since 4 pm packs every layer still lying there
+      if (w === 1) fresh += h.snow;
+    }
+  }
+  const slr = swe > 0.25 ? snow / mmToIn(swe) : d.slr;
+  const score = snow * dryFactor(slr) * windFactor(gust);
+  let level = score >= 6 ? 3 : score >= 3 ? 2 : score >= 1 ? 1 : 0;
+  // Rain share of the water (as in precipClass): mostly rain drops two levels, a mix or
+  // more than a trace of rain (0.05") drops one. Anything under 0.25 mm is ignored.
+  const rainShare = swe + rain > 0 ? rain / (swe + rain) : 0;
+  const wet = rain < 0.25 ? 0 : rainShare > 0.7 ? 2 : rainShare >= 0.25 || rain >= 1.27 ? 1 : 0;
+  level = Math.max(0, level - wet);
+  return { ...p, q: POWDER_LEVELS[level], fresh, gust, wet, score };
+}
+const powderTimes = (d) => { const parts = dayParts(d); return POWDER_PERIODS.map((p) => periodPowder(d, p, parts)); };
+function periodSay(r) {
+  const why = r.wet ? (r.wet > 1 ? ', rain on the snow' : ', some rain or mix') : r.q && r.gust >= 30 ? `, gusts to ${Math.round(r.gust)} mph` : '';
+  return `${r.label}: ${r.q ? r.q.label : 'no fresh powder'} · ${fmtIn(r.fresh)} since ${r.since}${why}`;
+}
+
+// Day detail line: the three periods, or nothing on a day with no powder at any time.
+function powderTimesHTML(d) {
+  const times = powderTimes(d);
+  if (!times.some((r) => r.q) && !powderQuality(d)) return '';
+  const item = (r) => `<span class="pt" title="${periodSay(r)}"><small>${r.label}</small> ${r.q ? `<span class="pq">${flakesHTML(r.q.flakes)}</span> ${r.q.label}` : '<span class="muted">–</span>'}</span>`;
+  return `<dt>Powder by time</dt><dd class="pt-list">${times.map(item).join('')}</dd>`;
+}
+
+// The Daily tab's grid: First chair / Midday / Afternoon by day, past days (model estimates)
+// then the next 15. Scrolls sideways on phones, starting at today.
+function renderPowderRating() {
+  const el = $('powderRating');
+  if (!el || !state.days.length) return;
+  const old = el.querySelector('.pr-scroll');
+  // Keep where it was scrolled, unless it was hidden (another tab) or shows another mountain or elevation.
+  const keep = old && old.clientWidth > 0 && old.dataset.resort === state.resortId && old.dataset.elev === state.elev ? old.scrollLeft : null;
+  const ti = todayIndex();
+  const days = state.days.slice(0, (ti < 0 ? 0 : ti) + 15);
+  const cols = days.map((d) => {
+    const past = d.date < state.todayStr;
+    const lbl = dayLabel(d.date, state.todayStr);
+    const times = powderTimes(d);
+    const cells = times.map((r) => `<span class="pr-cell" title="${periodSay(r)}">${r.q ? `<span class="pq">${flakesHTML(r.q.flakes)}</span>` : '<i class="pr-none"></i>'}</span>`).join('');
+    const say = `${lbl.long}${past ? ' (past, model estimate)' : ''}: ${times.map((r) => `${r.label.toLowerCase()} ${r.q ? r.q.label.toLowerCase() : 'none'}`).join(', ')}`;
+    const tag = past ? 'span' : 'button';
+    return `<${tag} class="pr-col${past ? ' past' : ''}${d.date === state.todayStr ? ' is-today' : ''}${d.date === state.selected ? ' sel' : ''}" data-date="${d.date}" ${past ? 'role="group" ' : ''}aria-label="${say}"${past ? ' title="Past day: model estimate"' : ''}>
+      <span class="pr-head"><span class="b-wk ${lbl.weekend ? 'wknd' : ''}">${lbl.weekend ? lbl.wk.slice(0, 2) : lbl.wk[0]}</span><span class="b-dt ${lbl.weekend ? 'wknd' : ''} ${d.date === state.todayStr ? 'today' : ''}">${+d.date.slice(8)}</span></span>
+      ${cells}
+    </${tag}>`;
+  }).join('');
+  const hasPast = days.some((d) => d.date < state.todayStr);
+  el.innerHTML = `<div class="pr">
+      <div class="pr-labels" aria-hidden="true"><span class="pr-head"></span>${POWDER_PERIODS.map((p) => `<span class="pr-lbl">${p.label}<small>${p.at}</small></span>`).join('')}</div>
+      <div class="pr-scroll" data-resort="${state.resortId}" data-elev="${state.elev}"><div class="pr-cols">${cols}</div></div>
+    </div>
+    <p class="hint pr-note">Fresh, untracked snow at each time: everything since 4 pm by first chair; by midday and afternoon earlier snow counts for less because it gets skied off. Drier snow rates higher; wind and rain rate lower.${hasPast ? ' Dimmed days are past: model estimates, not measured.' : ''}</p>`;
+  el.querySelectorAll('button.pr-col').forEach((b) => b.addEventListener('click', () => selectDay(b.dataset.date, true)));
+  const sc = el.querySelector('.pr-scroll');
+  if (keep != null) sc.scrollLeft = keep;
+  else if (sc.scrollWidth > sc.clientWidth) {
+    const t = sc.querySelector('.is-today');
+    if (t) sc.scrollLeft = t.offsetLeft - 2; // .pr-scroll is position: relative
+  }
+}
+
+// Rain and snow by hour: each wet hour (≥ 0.1 mm of water) is snow, mix (25–70% of the water
+// as rain) or rain (> 70%), as in precipClass. A kind counts when it adds up to 1 mm (~0.04").
+function precipPhases(d) {
+  const hs = (d.hours || []).filter((h) => !h.empty && h.swe + h.rain >= 0.1);
+  const kindOf = (h) => { const s = h.rain / (h.rain + h.swe); return s > 0.7 ? 'rain' : s >= 0.25 ? 'mix' : 'snow'; };
+  const by = { snow: [], mix: [], rain: [] };
+  hs.forEach((h) => by[kindOf(h)].push(h));
+  const water = (list) => sum(list.map((h) => h.swe + h.rain));
+  const has = (k) => water(by[k]) >= 1;
+  const center = (list) => sum(list.map((h) => Date.parse(h.time + ':00Z') * (h.swe + h.rain))) / water(list);
+  let kind = null, at = [];
+  if (has('snow') && has('rain')) {
+    // Changeover: which came first, by the water-weighted middle of each.
+    const snowFirst = center(by.snow) < center(by.rain);
+    kind = snowFirst ? 'snow-to-rain' : 'rain-to-snow';
+    const later = snowFirst ? [...by.rain, ...by.mix] : by.snow;
+    const firstLater = later.filter((h) => !snowFirst || Date.parse(h.time + ':00Z') > center(by.snow)).sort((a, b) => (a.time < b.time ? -1 : 1))[0];
+    at = firstLater ? [firstLater] : later;
+  } else if (has('mix')) { kind = 'mix'; at = by.mix; } else if (has('rain')) { kind = 'rain'; at = by.rain; }
+  return { kind, at, by };
+}
+
+// "overnight", "in the afternoon", "overnight and through the day"... from where most of the water (or snow) fell.
+const PART_WORDS = { night: 'overnight', morning: 'in the morning', afternoon: 'in the afternoon', late: 'in the afternoon' };
+function whenPhrase(hours, d, amount = (h) => h.swe + h.rain) {
+  const by = {};
+  for (const h of hours) { const p = partOf(h, d) === 'late' ? 'afternoon' : partOf(h, d); by[p] = (by[p] || 0) + amount(h); }
+  const total = sum(Object.values(by));
+  if (!total) return '';
+  const main = ['night', 'morning', 'afternoon'].filter((p) => (by[p] || 0) >= 0.25 * total);
+  if (main.length === 1) return PART_WORDS[main[0]];
+  if (main.length === 3) return 'on and off all day';
+  if (main[0] === 'night') return main[1] === 'morning' ? 'overnight into the morning' : 'overnight and in the afternoon';
+  return 'during the day';
+}
+
+// Day flags: rain, a rain/snow mix or changeover, and gusts of 45+ mph at any hour of the day.
+const GUST_FLAG_MPH = 45;
+function dayFlags(d) {
+  const ph = precipPhases(d);
+  const flags = [];
+  if (d.rainIn >= 0.05 && (d.snow < 1 || ph.kind === 'rain')) flags.push({ key: 'rain', label: 'Rain', say: `rain, ${d.rainIn.toFixed(2)}" of water` });
+  else if (ph.kind && ph.kind !== 'rain') {
+    const label = ph.kind === 'snow-to-rain' ? 'Snow to rain' : ph.kind === 'rain-to-snow' ? 'Rain to snow' : 'Rain/snow mix';
+    flags.push({ key: 'mix', label, kind: ph.kind, say: `${label.toLowerCase()} ${whenPhrase(ph.at, d)}` });
+  }
+  if (d.gust >= GUST_FLAG_MPH) flags.push({ key: 'gust', label: `Gusts ${GUST_FLAG_MPH}+`, say: `gusts to ${Math.round(d.gust)} mph` });
+  return flags;
+}
+const flagsSay = (d) => dayFlags(d).map((f) => `, ${f.say}`).join('');
+function flagsMark(d) {
+  const f = dayFlags(d);
+  if (!f.length) return '';
+  const say = f.map((x) => x.say[0].toUpperCase() + x.say.slice(1)).join('; ');
+  return `<span class="dflags" title="${say}">${f.map((x) => FLAG_ICONS[x.key]).join('')}</span>`;
+}
+// Daily list chips. Rain is already the row's "Rain" label or rainChip, and lift-hour wind
+// holds are windChip, so these only add a mix/changeover and gusts outside that.
+function mixChip(d) {
+  const f = dayFlags(d).find((x) => x.key === 'mix');
+  if (!f) return '';
+  const ico = f.kind === 'rain-to-snow' ? '🌧→🌨' : f.kind === 'snow-to-rain' ? '🌨→🌧' : '🌨🌧';
+  return `<span class="chip rain-line" title="${f.say[0].toUpperCase() + f.say.slice(1)} at this elevation">${ico} ${f.kind === 'mix' ? 'Mix' : f.label}</span>`;
+}
+function gustChip(d) {
+  const f = dayFlags(d).find((x) => x.key === 'gust');
+  if (!f || windHold(d)) return '';
+  return `<span class="chip wind-hold" title="Gusts to ${Math.round(d.gust)} mph at some point in the day (${Math.round(liftGust(d))} mph during lift hours)">💨 ${f.label}</span>`;
+}
+
+// One or two plain sentences for a ski day, from its own numbers (no AI): when and how much
+// snow, its type, rain or a mix, then sky, wind and the high. Kept to about 30 words.
+const TYPE_WORDS = { 't-wet': 'heavy and wet', 't-med': 'medium density', 't-light': 'light', 't-dry': 'light and dry' };
+function skyWord(cloud) {
+  if (cloud == null) return '';
+  return cloud < 20 ? 'sunny' : cloud < 45 ? 'mostly sunny' : cloud < 75 ? 'partly cloudy' : cloud < 90 ? 'mostly cloudy' : 'cloudy';
+}
+function daySummary(d, days = state.days) {
+  const first = [], second = [];
+  const snow = d.snow, night = d.overnight, lifts = d.lifts;
+  const ph = precipPhases(d);
+  const line = d.snowLevel != null && typeof resort === 'function' && resort() ? rainLine(d) : null;
+  const where = line ? (line.toTop ? ', even up top' : ` below ${levelLabel(d.snowLevel)}`) : '';
+  if (snow >= 0.5) {
+    const light = snow < 1 ? 'Light snow' : 'Snow';
+    let s;
+    if (ph.kind === 'rain-to-snow') s = `Rain turning to snow ${whenPhrase(ph.at, d)}${where}, about ${fmtIn(snow)}${night >= 0.5 && lifts >= 0.5 ? ` (${fmtIn(night)} by first chair)` : ''}`;
+    else if (night >= 0.7 * snow) s = `${light} ${lifts >= 0.1 ? 'mostly ' : ''}overnight, about ${fmtIn(night)} by first chair`;
+    else if (lifts >= 0.7 * snow) {
+      const when = whenPhrase(dayParts(d).morning.concat(dayParts(d).afternoon, dayParts(d).late), d, (h) => h.snow);
+      s = `${light} ${when === 'in the morning' || when === 'in the afternoon' ? when : 'during lift hours'}, about ${fmtIn(lifts)}`;
+    } else s = `${light} overnight and during the day, about ${fmtIn(snow)} (${fmtIn(night)} by first chair)`;
+    if (snow >= 1 && d.slr) s += `, ${TYPE_WORDS[snowType(d.slr).cls]}`;
+    first.push(s + '.');
+  } else if (snow >= 0.1) first.push('A few flurries, under half an inch.');
+
+  if (ph.kind === 'snow-to-rain') first.push(`${snow >= 0.5 ? 'Turning to rain' : 'Snow turning to rain'} ${whenPhrase(ph.at, d)}${where}.`);
+  else if (ph.kind === 'rain-to-snow' && snow < 0.5) first.push(`Rain turning to snow ${whenPhrase(ph.at, d)}${where}.`);
+  else if (ph.kind === 'mix') first.push(`Rain and snow mixed ${whenPhrase(ph.at, d)}${where}.`);
+  else if (ph.kind === 'rain' && d.rainIn >= 0.05) first.push(`Rain ${whenPhrase(ph.at, d)}${where}, about ${d.rainIn < 0.1 ? d.rainIn.toFixed(2) : d.rainIn.toFixed(1)}" of water.`);
+
+  // Sky only when the lifts aren't running in snow or rain (that already says it).
+  const wetLifts = lifts >= 0.5 || sum(dayParts(d).morning.concat(dayParts(d).afternoon, dayParts(d).late).map((h) => h.rain)) >= 1.27;
+  const sky = skyOf(d, days)?.key === 'bluebird' ? 'bluebird' : skyWord(d.cloud);
+  const g = liftGust(d);
+  const wind = g >= 30 ? `gusts to ${Math.round(g)} mph` : d.wind < 10 ? 'light winds' : `winds around ${Math.round(d.wind)} mph`;
+  const high = `high ${Math.round(d.hi)}°F`;
+  const dry = !first.length;
+  if (dry) second.push(sky ? `Dry and ${sky}` : 'Dry');
+  else if (!wetLifts && sky) second.push(sky[0].toUpperCase() + sky.slice(1));
+  second.push(wind, high);
+  const join = (two) => (first.join(' ') + ' ' + (two.length ? two.join(', ').replace(/^./, (c) => c.toUpperCase()) + '.' : '')).trim();
+  let out = join(second);
+  // Over ~30 words: drop the sky, then a calm wind.
+  const words = (t) => t.split(/\s+/).length;
+  if (words(out) > 30 && !dry && second.length > 2) { second.shift(); out = join(second); }
+  if (words(out) > 30 && g < 30) { second.splice(second.indexOf(wind), 1); out = join(second); }
+  return out;
+}
+
+// Snowmaking weather: wet-bulb temperature (Stull 2011) from temperature and humidity, over
+// the night before a ski day (4 pm–9 am, when most resorts make snow).
+function wetBulbF(tempF, rh) {
+  if (tempF == null || rh == null || !(rh > 0)) return null;
+  const T = ((tempF - 32) * 5) / 9;
+  const RH = Math.min(99, Math.max(5, rh));
+  const stull = (t) => t * Math.atan(0.151977 * Math.sqrt(RH + 8.313659)) + Math.atan(t + RH) - Math.atan(RH - 1.676331)
+    + 0.00391838 * RH ** 1.5 * Math.atan(0.023101 * RH) - 4.686035;
+  // The fit holds from -20 °C up; colder, keep the depression it gives at -20 °C.
+  const t = Math.max(-20, T);
+  return cToF(Math.min(T, T - (t - stull(t))));
+}
+const SNOWMAKING = [
+  { key: 'prime', label: 'Prime', below: 20, hours: 8 },
+  { key: 'good', label: 'Good', below: 24, hours: 6 },
+  { key: 'marginal', label: 'Marginal', below: 27, hours: 4 },
+];
+function snowmakingOf(d) {
+  const wbs = dayParts(d).night.map((h) => wetBulbF(h.tempF, h.rh)).filter((x) => x != null);
+  if (wbs.length < 12) return null;
+  const count = (f) => wbs.filter((w) => w <= f).length;
+  const lvl = SNOWMAKING.find((s) => count(s.below) >= s.hours);
+  return { key: lvl?.key || 'none', label: lvl?.label || 'None', hours: count(27), coldest: Math.min(...wbs) };
+}
+function renderSnowmaking() {
+  const el = $('snowmaking');
+  if (!el) return;
+  const nights = upcoming().filter((d) => d.date > state.todayStr).slice(0, 10)
+    .map((d) => ({ d, s: snowmakingOf(d), eve: addDays(d.date, -1) })).filter((x) => x.s);
+  if (!nights.length) { el.innerHTML = '<p class="hint">No humidity data for the nights ahead.</p>'; return; }
+  const tiles = nights.map(({ s, eve, d }) => {
+    const lbl = dayLabel(eve, state.todayStr);
+    const name = lbl.short === 'Today' ? 'Tonight' : lbl.wk;
+    const say = `${name === 'Tonight' ? 'Tonight' : `${lbl.wk} night`} (4 pm ${lbl.wk} to 9 am ${dayLabel(d.date, state.todayStr).wk}): ${s.label}. ${s.hours} hours with wet-bulb at or below 27°F, coldest ${Math.round(s.coldest)}°F`;
+    return `<div class="sm-tile sm-${s.key}" title="${say}" aria-label="${say}">
+      <span class="sm-day">${name}${name === 'Tonight' ? '' : `<small>${lbl.md}</small>`}</span>
+      <b class="sm-rate">${s.label}</b>
+      <span class="sm-hrs">${s.hours} hr</span>
+      <span class="sm-min">${Math.round(s.coldest)}°F</span>
+    </div>`;
+  }).join('');
+  el.innerHTML = `<div class="sm-row">${tiles}</div>
+    <p class="hint sm-note">Wet-bulb temperature (air temperature and humidity together) from 4 pm to 9 am at ${ftLabel(resort().elevations[state.elev])}, the ${state.elev} elevation in the header; most snowmaking happens near the base. Hours = wet-bulb 27°F or colder; °F = coldest. Prime: 8+ hours at 20°F or colder · Good: 6+ at 24°F · Marginal: 4+ at 27°F. Resorts decide when to run their guns.</p>`;
 }
 
 // ---------- lift-hours chart ----------
@@ -1562,6 +2242,7 @@ function renderModels() {
       .map(([m, cells]) => row(`<i class="mdot" style="background:${MODEL_COLORS[m.id]}"></i>${m.name}`, m.note, cells, m.ref ? 'ref' : '', trend[m.id] ?? null)),
   ];
   $('models').innerHTML = `<table class="ptable">${head}${rows.join('')}</table>`;
+  renderRuns();
 }
 
 // How each model's next-7-day snow changed since its run 24 hours earlier. The
@@ -1573,7 +2254,7 @@ async function loadRunTrend() {
   if (runTrend?.resortId === r.id && runTrend.elev === elev) return;
   const ids = MODELS.map((m) => m.id);
   const q = new URLSearchParams({
-    latitude: r.lat, longitude: r.lon, elevation: r.elevations[elev], hourly: 'snowfall,snowfall_previous_day1',
+    latitude: r.lat, longitude: r.lon, elevation: r.elevations[elev], hourly: 'snowfall,snowfall_previous_day1,snowfall_previous_day2',
     models: ids.join(','), forecast_days: 7, timezone: r.tz,
   });
   try {
@@ -1594,15 +2275,77 @@ async function loadRunTrend() {
       const f = curRaw >= 0.5 ? ourTotal / curRaw : (10 / 7) / 2.54;
       delta[id] = ourTotal - prevRaw * f;
     }
+    const runs = lastRuns(h, ids, ours, now);
     if (r.id !== state.resortId) return;
-    runTrend = { resortId: r.id, elev, delta };
+    runTrend = { resortId: r.id, elev, delta, runs };
     renderModels();
-  } catch (e) { console.warn('Previous runs unavailable', e); }
+  } catch (e) {
+    console.warn('Previous runs unavailable', e);
+    runsFailed = `${r.id}:${elev}`;
+    renderRuns();
+  }
+}
+
+// Each model's next-7-day snow as forecast by its run now, 24 h ago and 48 h ago, over the same
+// valid hours, in our calibrated inches (same conversion as the "vs. yesterday" change).
+// A model whose run from 48 h ago doesn't reach far enough (HRRR, or the end of a 7-day model)
+// compares only its last two runs. h: the previous-runs API's hourly block; ours: time -> hour.
+// Returns { modelId: { d2, d1, now, hours } } with d2 null when only two runs line up.
+function lastRuns(h, ids, ours, now) {
+  const out = {};
+  for (const id of ids) {
+    const cur = h[`snowfall_${id}`], p1 = h[`snowfall_previous_day1_${id}`], p2 = h[`snowfall_previous_day2_${id}`];
+    if (!cur || !p1) continue;
+    const tally = (useP2) => {
+      let c = 0, a = 0, b = 0, ourTotal = 0, n = 0;
+      h.time.forEach((t, i) => {
+        if (t < now || cur[i] == null || p1[i] == null || (useP2 && p2?.[i] == null)) return;
+        c += cur[i]; a += p1[i]; b += useP2 ? p2[i] : 0; ourTotal += ours[t]?.perModel[id] ?? 0; n++;
+      });
+      const f = c >= 0.5 ? ourTotal / c : (10 / 7) / 2.54;
+      return { d2: useP2 ? b * f : null, d1: a * f, now: ourTotal, hours: n };
+    };
+    const three = p2 ? tally(true) : null;
+    const row = three && three.hours >= 24 ? three : tally(false);
+    if (row.hours >= 24) out[id] = row;
+  }
+  return out;
+}
+
+// Rising / falling / steady, from the oldest run shown to now: a change of 1" and 15% or more.
+function runTrendWord(row) {
+  const old = row.d2 ?? row.d1, ch = row.now - old;
+  const big = Math.max(1, 0.15 * Math.max(old, row.now));
+  return ch >= big ? 'rising' : ch <= -big ? 'falling' : 'steady';
+}
+
+let runsFailed = null; // "resortId:elev" whose previous runs couldn't be loaded
+
+function renderRuns() {
+  const el = $('runs');
+  if (!el) return;
+  const key = `${state.resortId}:${state.elev}`;
+  const t = runTrend?.resortId === state.resortId && runTrend.elev === state.elev ? runTrend.runs : null;
+  if (!t) { el.innerHTML = `<p class="hint">${runsFailed === key ? 'Earlier model runs are unavailable right now.' : 'Loading earlier model runs…'}</p>`; return; }
+  const rows = MODELS.filter((m) => t[m.id]).map((m) => {
+    const row = t[m.id], word = runTrendWord(row);
+    const days = row.hours / 24;
+    const covers = days < 6.5 ? `<br><small class="muted">next ${days < 1.5 ? `${Math.round(row.hours)} hr` : `${Math.round(days * 2) / 2} days`}</small>` : '';
+    const arrow = { rising: '↑', falling: '↓', steady: '→' }[word];
+    return `<tr class="${m.ref ? 'ref' : ''}"><td class="name"><i class="mdot" style="background:${MODEL_COLORS[m.id]}"></i>${m.name}${covers}</td>
+      <td>${row.d2 == null ? '<span class="muted" title="Its run 48 hours ago doesn\'t reach these hours">–</span>' : fmtIn(row.d2)}</td><td>${fmtIn(row.d1)}</td><td><b>${fmtIn(row.now)}</b></td>
+      <td class="run-word ${word === 'rising' ? 'up' : word === 'falling' ? 'down' : 'muted'}" title="${word}">${arrow}<span class="run-word-text"> ${word}</span></td></tr>`;
+  });
+  el.innerHTML = rows.length
+    ? `<table class="ptable runs-table"><tr><th class="name">Model</th><th>2 days<br>ago</th><th>Yester&shy;day</th><th>Now</th><th>Trend</th></tr>${rows.join('')}</table>`
+    : '<p class="hint">No model has enough overlapping hours to compare its runs.</p>';
 }
 
 // ---------- forecast range (cumulative snowfall by model) ----------
 
 function renderRange() {
+  syncRangeSeg();
+  if (rangeKind !== 'snow') return renderRangeWeather(rangeKind);
   const up = upcoming().slice(0, 15);
   if (!up.length) { $('range').innerHTML = ''; return; }
   const W = 720, H = 240, padL = 34, padR = 12, top = 14, bottom = 30;
@@ -1639,21 +2382,147 @@ function renderRange() {
   $('range').innerHTML = s + `</svg><div class="q-legend range-legend">${legend}</div>`;
 }
 
+// The same card can show each model's temperature, wind, gusts or snow level instead of snow.
+// Values come from h.pmx (core.js processModels), which saved forecasts leave out.
+const RANGE_KINDS = {
+  snow: { hint: 'Running snow total by model · shaded = likely range' },
+  t: { hint: 'Temperature by model, every 3 hours · thick line = blend · dashed = 32°F', blend: (h) => h.tempF, agg: 'avg', unit: '°' },
+  w: { hint: 'Average wind by model, every 3 hours (mph) · thick line = blend', blend: (h) => h.wind, agg: 'avg', unit: ' mph' },
+  g: { hint: 'Strongest gust by model in each 3 hours (mph) · thick line = blend', blend: (h) => h.gust, agg: 'max', unit: ' mph' },
+  sl: { hint: 'Snow level by model, every 3 hours: rain below the line, snow above · dashed = base and summit', blend: (h) => (h.freezeFt == null ? null : Math.max(0, h.freezeFt - SNOW_BELOW_FREEZE_FT)), agg: 'avg', unit: '′' },
+};
+let rangeKind = RANGE_KINDS[store.get('rangeKind')] ? store.get('rangeKind') : 'snow';
+function syncRangeSeg() {
+  document.querySelectorAll('#rangeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.kind === rangeKind));
+  $('rangeHint').textContent = RANGE_KINDS[rangeKind].hint;
+}
+$('rangeSeg').addEventListener('click', (e) => {
+  const k = e.target.closest('button')?.dataset.kind;
+  if (!k || k === rangeKind || !RANGE_KINDS[k]) return;
+  rangeKind = k;
+  store.set('rangeKind', k);
+  renderRange();
+});
+const fmtFt = (ft) => `${Math.round(ft / 100) * 100 >= 1000 ? (Math.round(ft / 100) / 10).toLocaleString() + 'k' : Math.round(ft / 100) * 100}′`;
+// Exact to 100 ft, for labels and tooltips: 9,500′.
+const fmtFtFull = (ft) => `${(Math.round(ft / 100) * 100).toLocaleString()}′`;
+const fmtKind = (kind, v) => (v == null ? '–' : kind === 'sl' ? fmtFt(v) : `${Math.round(v)}${RANGE_KINDS[kind].unit}`);
+
+// 3-hour points over the next 15 days: { time, date, hour, blend, models: { id: v } }.
+function rangeWeatherPoints(kind) {
+  const now = nowLocalHour(resort().tz), K = RANGE_KINDS[kind];
+  // From the start of the current 3-hour block on.
+  const from = `${now.slice(0, 11)}${String(Math.floor(+now.slice(11, 13) / 3) * 3).padStart(2, '0')}:00`;
+  const hours = upcoming().slice(0, 15).flatMap((d) => d.hours).filter((h) => h.time >= from);
+  const bins = new Map();
+  for (const h of hours) {
+    const key = `${h.date}T${Math.floor(h.hour / 3)}`;
+    if (!bins.has(key)) bins.set(key, []);
+    bins.get(key).push(h);
+  }
+  const agg = (vals) => (vals.length ? (K.agg === 'max' ? Math.max(...vals) : sum(vals) / vals.length) : null);
+  return [...bins.values()].map((hs) => {
+    const models = {};
+    for (const m of MODELS) {
+      const vals = hs.map((h) => h.pmx?.[kind]?.[m.id]).filter((v) => v != null);
+      if (vals.length) models[m.id] = agg(vals);
+    }
+    return { time: hs[0].time, date: hs[0].date, hour: hs[0].hour, blend: agg(hs.map(K.blend).filter((v) => v != null)), models };
+  });
+}
+
+function renderRangeWeather(kind) {
+  const up = upcoming();
+  if (!up.length) { $('range').innerHTML = ''; return; }
+  // A forecast restored from this device's save has no per-model weather; a fresh one is on its way.
+  if (!up.slice(0, 15).flatMap((d) => d.hours).some((h) => h.pmx)) {
+    $('range').innerHTML = `<p class="hint range-wait">${state.refreshing ? 'Loading model details…' : 'Model details come with a fresh forecast. Tap refresh to load them.'}</p>`;
+    return;
+  }
+  const pts = rangeWeatherPoints(kind);
+  if (pts.length < 2) { $('range').innerHTML = ''; return; }
+  const r = resort(), K = RANGE_KINDS[kind];
+  const W = 720, H = 240, padL = 42, padR = 12, top = 14, bottom = 30, n = pts.length;
+  const x = (i) => padL + ((W - padL - padR) * (i + 0.5)) / n;
+  const lines = MODELS.map((m) => ({ m, vals: pts.map((p) => p.models[m.id] ?? null) })).filter((l) => l.vals.some((v) => v != null));
+  const blend = pts.map((p) => p.blend);
+  const all = [...blend, ...lines.flatMap((l) => l.vals)].filter((v) => v != null);
+  const elevFt = { base: mToFt(r.elevations.base), mid: mToFt(r.elevations.mid), summit: mToFt(r.elevations.summit) };
+  let lo, hi, step;
+  if (kind === 't') {
+    lo = Math.min(...all, 32); hi = Math.max(...all, 32);
+    step = hi - lo > 60 ? 20 : 10;
+  } else if (kind === 'sl') {
+    lo = Math.max(0, Math.min(...all, elevFt.base)); hi = Math.max(...all, elevFt.summit);
+    step = [500, 1000, 2000, 2500, 5000].find((st) => (hi - lo) / st <= 6) ?? 5000;
+  } else {
+    lo = 0; hi = Math.max(10, ...all);
+    step = [5, 10, 20, 25, 50].find((st) => hi / st <= 5) ?? 50;
+  }
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  if (hi === lo) hi = lo + step;
+  const y = (v) => top + (H - top - bottom) * (1 - (v - lo) / (hi - lo));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${K.hint}">`;
+  for (let v = lo; v <= hi + 1e-9; v += step) s += `<line class="grid" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/><text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${kind === 'sl' ? fmtFt(v) : `${v}${kind === 't' ? '°' : ''}`}</text>`;
+  // Day separators at midnight, the day's name at its middle.
+  const starts = pts.map((p, i) => (i === 0 || p.date !== pts[i - 1].date ? i : -1)).filter((i) => i >= 0);
+  starts.forEach((a, k) => {
+    const b = (starts[k + 1] ?? n) - 1, x0 = x(a) - (W - padL - padR) / n / 2;
+    if (a > 0) s += `<line class="day-sep" x1="${x0}" x2="${x0}" y1="${top}" y2="${H - bottom}"/>`;
+    if (b - a >= 3) s += `<text x="${(x(a) + x(b)) / 2}" y="${H - 12}" text-anchor="middle">${dayLabel(pts[a].date, state.todayStr).short}</text>`;
+  });
+  if (kind === 't') s += `<line class="ref-line freeze" x1="${padL}" x2="${W - padR}" y1="${y(32)}" y2="${y(32)}"/><text class="ref-lbl freeze-lbl" x="${W - padR - 2}" y="${y(32) - 4}" text-anchor="end">32°</text>`;
+  if (kind === 'sl') {
+    for (const k of ['base', 'mid', 'summit']) {
+      if (k === 'mid' && state.elev !== 'mid') continue;
+      const v = elevFt[k];
+      s += `<line class="ref-line ${k === state.elev ? 'on' : ''}" x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}"/><text class="ref-lbl ${k === state.elev ? 'on' : ''}" x="${W - padR - 2}" y="${y(v) - 4}" text-anchor="end">${k[0].toUpperCase() + k.slice(1)} ${fmtFtFull(v)}</text>`;
+    }
+  }
+  // Lines break where a model has no data (past the end of its range).
+  const path = (vals) => vals.map((v, i) => (v == null ? '' : `${i && vals[i - 1] != null ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)).join('');
+  const span = (vals) => { const v = vals.filter((x) => x != null); return v.length ? [Math.min(...v), Math.max(...v)] : null; };
+  for (const l of lines) {
+    const [a, b] = span(l.vals);
+    s += `<path class="m-line ${l.m.ref ? 'ref' : ''}" style="stroke:${MODEL_COLORS[l.m.id]}" d="${path(l.vals)}"><title>${l.m.name}: ${fmtKind(kind, a)} to ${fmtKind(kind, b)}</title></path>`;
+  }
+  s += `<path class="blend-line" d="${path(blend)}"/>`;
+  // Legend: wind and gusts give each model's peak; temperature and snow level its low to high.
+  const val = (vals) => {
+    const sp = span(vals);
+    if (!sp) return '–';
+    if (kind === 'w' || kind === 'g') return `peak ${fmtKind(kind, sp[1])}`;
+    const [a, b] = sp.map((v) => fmtKind(kind, v));
+    return a === b ? a : `${a} to ${b}`;
+  };
+  const legend = [{ name: 'Blend', v: val(blend), cls: 'blend' }, ...lines.map((l) => ({ name: l.m.name, v: val(l.vals), color: MODEL_COLORS[l.m.id], ref: l.m.ref }))]
+    .map((l) => `<span class="${l.ref ? 'muted' : ''}"><i class="mline ${l.cls || ''} ${l.ref ? 'ref' : ''}" ${l.color ? `style="border-color:${l.color}"` : ''}></i>${l.name} <b>${l.v}</b></span>`).join('');
+  $('range').innerHTML = s + `</svg><div class="q-legend range-legend">${legend}</div>`;
+}
+
 // scaledRange (core.js) for any total and its members.
 const scaledRangeOf = (total, members) => (Object.keys(members).length >= 10 ? scaledRange(total, members) : null);
 
 // ---------- webcams ----------
+// Tiles on the Summary tab; tapping one opens the cam viewer, which shows that mountain's cams
+// big (snow stake first) and swipes between them. "All snow stakes" lists every mountain's
+// snow-stake cam. Pictures always load straight from the camera's own host: nothing is saved,
+// copied or proxied, and the service worker leaves them alone (sw.js).
+
+const isStake = (c) => /snow (stake|depth)/i.test(c.name);
+// Cache-busting stamp that changes every `every` ms, so the browser asks for a new picture.
+const camSrc = (c, every) => `${c.img}${c.img.includes('?') ? '&' : '?'}t=${Math.floor(Date.now() / every)}`;
+const camTime = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
 function renderCams() {
   const cams = CAMS[state.resortId] || [];
   const page = CAM_PAGES[state.resortId];
   $('camsCard').hidden = !cams.length && !page;
   if (!cams.length && !page) return;
-  const t = Math.floor(Date.now() / 300e3); // new image every 5 minutes, cached in between
   const grid = $('cams');
   grid.hidden = !cams.length;
-  grid.innerHTML = cams.map((c) => `<a class="cam" href="${c.live || page || c.img}" target="_blank" rel="noopener">
-      <img src="${c.img}${c.img.includes('?') ? '&' : '?'}t=${t}" alt="${c.name} webcam" loading="lazy"><span>${c.name}</span></a>`).join('');
+  grid.innerHTML = cams.map((c, i) => `<a class="cam" href="${c.live || page || c.img}" target="_blank" rel="noopener" data-i="${i}" aria-label="${escHtml(c.name)}: see it bigger">
+      <img src="${camSrc(c, 300e3)}" alt="${escHtml(c.name)} webcam" loading="lazy"><span>${escHtml(c.name)}</span>${c.lapse ? '<i class="cam-lapse">Timelapse</i>' : ''}</a>`).join('');
   // A camera that fails to load drops its tile; with none left only the link shows.
   grid.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => {
     img.parentElement.remove();
@@ -1662,6 +2531,158 @@ function renderCams() {
   $('camsLink').hidden = !page;
   if (page) $('camsLink').innerHTML = `<a href="${page}" target="_blank" rel="noopener">All webcams on ${resort().name}'s site →</a>`;
 }
+
+// A plain tap opens the viewer; Ctrl/⌘-click or a middle click still opens the live view in a tab.
+$('cams').addEventListener('click', (e) => {
+  const tile = e.target.closest('.cam');
+  if (!tile || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+  e.preventDefault();
+  const cams = CAMS[state.resortId] || [];
+  const tiles = [...$('cams').querySelectorAll('.cam')]; // cams that failed to load are gone already
+  openCamViewer(tiles.map((t) => ({ cam: cams[+t.dataset.i], resortId: state.resortId })), tiles.indexOf(tile), resort().name);
+});
+
+// ---- the cam viewer ----
+
+const camView = { items: [], at: 0, timer: 0, stakes: false };
+const CAM_REFRESH_MS = 60e3;
+
+function openCamViewer(items, at = 0, title = 'Cams', { stakes = false } = {}) {
+  if (!items.length) return;
+  Object.assign(camView, { items, at: Math.max(0, at), stakes });
+  $('cvTitle').textContent = title;
+  $('cvTrack').innerHTML = items.map(({ cam, resortId }, i) => `<figure class="cv-slide" data-i="${i}">
+      <img alt="${escHtml(stakes ? `${resortName(resortId)} snow stake` : `${cam.name} webcam`)}" hidden>
+      <figcaption class="cv-wait">Loading…</figcaption></figure>`).join('');
+  $('cvTrack').querySelectorAll('img').forEach((img) => {
+    img.addEventListener('load', () => { img.dataset.at = Date.now(); img.nextElementSibling.hidden = true; img.hidden = false; renderCamFoot(); });
+    img.addEventListener('error', () => {
+      img.hidden = true;
+      Object.assign(img.nextElementSibling, { hidden: false, textContent: 'This cam isn\'t sending a picture right now.' });
+    });
+  });
+  const dlg = $('camViewer');
+  if (!dlg.open) dlg.showModal();
+  document.documentElement.classList.add('cam-open');
+  $('cvTrack').scrollLeft = camView.at * $('cvTrack').clientWidth;
+  showCamSlide(camView.at);
+  $('cvClose').focus();
+  startCamTimer();
+}
+
+// Loads the shown cam and its neighbors (so a swipe lands on a picture), then redraws the footer.
+function showCamSlide(i) {
+  camView.at = Math.max(0, Math.min(camView.items.length - 1, i));
+  const imgs = $('cvTrack').querySelectorAll('img');
+  for (const j of [camView.at, camView.at + 1, camView.at - 1]) {
+    const img = imgs[j];
+    if (img && !img.getAttribute('src')) img.src = camSrc(camView.items[j].cam, CAM_REFRESH_MS);
+  }
+  renderCamFoot();
+}
+
+function renderCamFoot() {
+  const n = camView.items.length;
+  const item = camView.items[camView.at];
+  if (!item) return;
+  const { cam, resortId } = item;
+  const img = $('cvTrack').querySelectorAll('img')[camView.at];
+  const at = +img?.dataset.at;
+  $('cvCount').textContent = n > 1 ? `${camView.at + 1} of ${n}` : '';
+  $('cvPrev').disabled = camView.at === 0;
+  $('cvNext').disabled = camView.at === n - 1;
+  const btn = (href, label, cls = '') => `<a class="ghost ${cls}" href="${escHtml(href)}" target="_blank" rel="noopener">${label}</a>`;
+  $('cvFoot').innerHTML = `<p class="cv-name"><b>${escHtml(camView.stakes ? resortName(resortId) : cam.name)}</b>${camView.stakes && !isStake(cam) ? ` · ${escHtml(cam.name)}` : ''}</p>
+    <p class="hint">${at ? `Loaded ${camTime(at)} · reloads every minute while open` : 'Reloads every minute while open'}</p>
+    <div class="cv-actions">
+      ${cam.lapse ? btn(cam.lapse, `▶ ${escHtml(cam.lapseLabel || 'Timelapse')} ↗`, 'cv-lapse') : ''}
+      ${cam.live ? btn(cam.live, 'Live view ↗') : ''}
+      ${camView.stakes ? `<button class="ghost" data-go="${resortId}">${escHtml(resortName(resortId))} forecast</button>` : ''}
+    </div>`;
+}
+
+// New pictures every minute for the cams that have been shown, only while the page is visible.
+function startCamTimer() {
+  clearInterval(camView.timer);
+  camView.timer = setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    $('cvTrack').querySelectorAll('img').forEach((img, i) => {
+      if (img.getAttribute('src') && Math.abs(i - camView.at) <= 1) img.src = camSrc(camView.items[i].cam, CAM_REFRESH_MS);
+    });
+  }, CAM_REFRESH_MS);
+}
+
+function closeCamViewer() { if ($('camViewer').open) $('camViewer').close(); }
+$('camViewer').addEventListener('close', () => {
+  clearInterval(camView.timer);
+  $('cvTrack').innerHTML = ''; // stops any picture still loading
+  if (!$('stakes').open) document.documentElement.classList.remove('cam-open');
+});
+$('cvClose').addEventListener('click', closeCamViewer);
+const camStep = (d) => {
+  const track = $('cvTrack');
+  track.scrollTo({ left: (camView.at + d) * track.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+};
+$('cvPrev').addEventListener('click', () => camStep(-1));
+$('cvNext').addEventListener('click', () => camStep(1));
+$('camViewer').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); camStep(e.key === 'ArrowLeft' ? -1 : 1); }
+});
+// Swiping (or the arrows) scrolls the track; the slide closest to center is the shown one.
+let camScrollFrame = 0;
+$('cvTrack').addEventListener('scroll', () => {
+  cancelAnimationFrame(camScrollFrame);
+  camScrollFrame = requestAnimationFrame(() => {
+    const track = $('cvTrack');
+    const i = Math.round(track.scrollLeft / (track.clientWidth || 1));
+    if (i !== camView.at) showCamSlide(i);
+  });
+});
+// Turning the phone keeps the same cam in view.
+window.addEventListener('resize', () => { if ($('camViewer').open) $('cvTrack').scrollLeft = camView.at * $('cvTrack').clientWidth; });
+$('cvFoot').addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]');
+  if (!go) return;
+  closeCamViewer();
+  if ($('stakes').open) $('stakes').close();
+  switchResort(go.dataset.go);
+});
+
+// ---- every snow stake, favorites first ----
+
+function stakeList() {
+  const all = RESORTS.map((r) => ({ cam: (CAMS[r.id] || []).find(isStake), resortId: r.id, name: r.name })).filter((x) => x.cam);
+  const favs = state.favorites.map((id) => all.find((x) => x.resortId === id)).filter(Boolean);
+  const rest = all.filter((x) => !state.favorites.includes(x.resortId)).sort((a, b) => a.name.localeCompare(b.name));
+  return { favs, rest, order: [...favs, ...rest] };
+}
+
+function openStakes() {
+  const { favs, rest, order } = stakeList();
+  const tile = (x) => `<button class="cam" data-stake="${order.indexOf(x)}" aria-label="${escHtml(x.name)} snow stake: see it bigger">
+      <img src="${camSrc(x.cam, 300e3)}" alt="${escHtml(x.name)} snow stake" loading="lazy"><span>${escHtml(x.name)}</span></button>`;
+  const group = (label, list) => (list.length
+    ? `<section class="pk-group" aria-label="${label}"><h3>${label}<span>${list.length}</span></h3><div class="cams">${list.map(tile).join('')}</div></section>` : '');
+  $('skList').innerHTML = group('★ Favorites', favs) + group(favs.length ? 'Other mountains' : 'All mountains', rest);
+  // A stake that fails to load drops its tile, like on the Summary tab.
+  $('skList').querySelectorAll('img').forEach((img) => img.addEventListener('error', () => img.parentElement.remove()));
+  const dlg = $('stakes');
+  if (!dlg.open) dlg.showModal();
+  document.documentElement.classList.add('cam-open');
+  $('skList').scrollTop = 0;
+  $('skClose').focus();
+}
+$('stakesBtn').addEventListener('click', openStakes);
+$('skClose').addEventListener('click', () => $('stakes').close());
+$('stakes').addEventListener('click', (e) => { if (e.target === $('stakes')) $('stakes').close(); });
+$('stakes').addEventListener('close', () => { if (!$('camViewer').open) document.documentElement.classList.remove('cam-open'); });
+$('skList').addEventListener('click', (e) => {
+  const tile = e.target.closest('[data-stake]');
+  if (!tile) return;
+  const { order } = stakeList();
+  const shown = [...$('skList').querySelectorAll('[data-stake]')].map((t) => order[+t.dataset.stake]);
+  openCamViewer(shown, shown.indexOf(order[+tile.dataset.stake]), 'Snow stakes', { stakes: true });
+});
 
 // ---------- right now ----------
 
@@ -1777,6 +2798,8 @@ function renderResort() {
   renderRightNow();
   renderSnowReport();
   renderDays();
+  renderPowderRating();
+  renderSnowmaking();
   renderHourly();
   renderChart();
   renderRange();
@@ -1903,29 +2926,73 @@ function favCard(r, c) {
   const when = c?.failed ? "couldn't refresh" : c?.savedAt ? ago(c.savedAt) : '';
   return `<div class="card fav-card" role="button" tabindex="0" data-id="${r.id}">
     <div class="fc-head">
-      <span><b class="fc-name">${r.name}</b> <span class="muted">${ftLabel(r.elevations[state.elev])} · ${r.state}</span></span>
+      <span><b class="fc-name">${state.view === 'shared' && state.favorites.includes(r.id) ? '★ ' : ''}${r.name}</b> <span class="muted">${ftLabel(r.elevations[state.elev])} · ${r.state}</span></span>
       <span class="muted fc-when">${when}</span>
     </div>
     ${favGlanceHTML(r, c)}
-    <div class="fc-new">${recentBadge(r.id)}</div>
+    <div class="fc-new">${nwsAlertBadge(r.id)}${recentBadge(r.id)}</div>
     ${body}
   </div>`;
+}
+
+// A shared list ('#favs=...'): the same cards as Favorites, under a card that offers to copy
+// the list into this device's favorites. Nothing changes until one of its buttons is tapped.
+function sharedActionsHTML() {
+  const ids = state.shared, have = state.favorites;
+  const fresh = ids.filter((id) => !have.includes(id));
+  const what = !have.length ? "You don't have any favorites yet."
+    : !fresh.length ? 'All of these are already in your favorites.'
+    : fresh.length === ids.length ? `None of these are in your ${have.length} favorites yet.`
+    : `${fresh.length} of these ${fresh.length === 1 ? "isn't" : "aren't"} in your favorites yet.`;
+  const same = have.length === ids.length && ids.every((id, i) => have[i] === id);
+  return `<section class="card shared-card">
+    <p>Someone shared a list of ${ids.length} mountain${ids.length === 1 ? '' : 's'} with you. ${state.sharedNote || what}</p>
+    <div class="shared-actions">
+      <button class="loc-btn" data-shared="add" ${fresh.length ? '' : 'disabled'}>Add all to my favorites</button>
+      <button class="ghost" data-shared="replace" ${same ? 'disabled' : ''}>Replace my favorites</button>
+      ${state.sharedNote ? '<a class="link-btn" href="#favorites">Open my favorites →</a>' : ''}
+    </div>
+  </section>`;
+}
+function sharedAction(act) {
+  const ids = state.shared;
+  if (act === 'add') {
+    const fresh = ids.filter((id) => !state.favorites.includes(id));
+    if (!fresh.length) return;
+    state.favorites = [...state.favorites, ...fresh];
+    state.sharedNote = `Added ${fresh.length} mountain${fresh.length === 1 ? '' : 's'} to your favorites.`;
+  } else if (act === 'replace') {
+    const n = state.favorites.length;
+    if (n && !confirm(`Replace your ${n} favorite${n === 1 ? '' : 's'} with these ${ids.length} mountain${ids.length === 1 ? '' : 's'}? Your current list will be gone.`)) return;
+    state.favorites = [...ids];
+    state.sharedNote = 'Your favorites are now this list.';
+  } else return;
+  store.set('favorites', JSON.stringify(state.favorites));
+  const el = document.querySelector('#favView .shared-card');
+  if (el) el.outerHTML = sharedActionsHTML();
+  document.querySelectorAll('#favView .fc-name').forEach((b) => { // the ★ in front of names already in favorites
+    const id = b.closest('.fav-card')?.dataset.id;
+    if (id) b.textContent = `${state.favorites.includes(id) ? '★ ' : ''}${RESORTS.find((r) => r.id === id).name}`;
+  });
 }
 
 let favSeq = 0;
 async function loadFavView() {
   const seq = ++favSeq;
   renderHeader();
-  const resorts = state.favorites.map((id) => RESORTS.find((r) => r.id === id)).filter(Boolean);
+  const shared = state.view === 'shared';
+  const resorts = (shared ? state.shared : state.favorites).map((id) => RESORTS.find((r) => r.id === id)).filter(Boolean);
   if (!resorts.length) {
-    $('favView').innerHTML = '<p class="card hint">No favorites yet. Open a mountain and tap ☆ next to its name.</p>' + skiLogHTML();
+    $('favView').innerHTML = shared
+      ? '<p class="card hint">None of the mountains in this link are on this site. <a href="#upcoming">See every mountain on Upcoming Snow →</a></p>'
+      : '<p class="card hint">No favorites yet. Open a mountain and tap ☆ next to its name.</p>' + skiLogHTML();
     return;
   }
   const cards = Object.fromEntries(resorts.map((r) => [r.id, savedForecast(r, state.elev)]));
   const draw = () => {
     if (seq !== favSeq) return;
-    $('favView').innerHTML = `<div class="fav-storms">${stormsHTML(resorts.map((r) => r.id))}</div>`
-      + resorts.map((r) => favCard(r, cards[r.id])).join('') + skiLogHTML() + `<div class="card">${QUALITY_LEGEND}</div>`;
+    $('favView').innerHTML = (shared ? sharedActionsHTML() : '') + `<div class="fav-storms">${stormsHTML(resorts.map((r) => r.id))}</div>`
+      + resorts.map((r) => favCard(r, cards[r.id])).join('') + (shared ? '' : skiLogHTML()) + `<div class="card">${QUALITY_LEGEND}</div>`;
   };
   draw();
   loadUpcoming().then(draw); // fills in the last-48-hours badges
@@ -2210,11 +3277,17 @@ function upcomingRows() {
     .filter((r) => state.upPass === 'any' || PASSES[state.upPass].resorts.includes(r.id))
     .filter((r) => !state.upDrive || (driveTo(r.id) != null && driveTo(r.id) <= state.upDrive * 3600))
     .map((r) => ({ r, e: d.resorts[r.id] }))
-    .sort((a, b) => UP_SORTS[state.upSort].value(b.e, b.r.id) - UP_SORTS[state.upSort].value(a.e, a.r.id) || a.r.name.localeCompare(b.r.name));
+    .sort(upOrder);
 }
+// Most first by the chosen sort, then A–Z (shared by Upcoming Snow and the pass and state pages).
+const upOrder = (a, b) => UP_SORTS[state.upSort].value(b.e, b.r.id) - UP_SORTS[state.upSort].value(a.e, a.r.id) || a.r.name.localeCompare(b.r.name);
 
 function passBadges(id) {
   return passesFor(id).map((k) => `<span class="pass pass-${k}">${PASSES[k].name}</span>`).join('');
+}
+// The same badges as links to each pass's page (only where they aren't inside a button).
+function passLinks(id) {
+  return passesFor(id).map((k) => `<a class="pass pass-${k}" href="${browseHref(k, null)}" title="Every ${PASSES[k].name} mountain">${PASSES[k].name}</a>`).join('');
 }
 
 // ---------- plan a day: where to ski on a chosen day ----------
@@ -2320,6 +3393,57 @@ function planHTML() {
   </section>`;
 }
 
+// The Sort by choices, grouped (drive time only once a location is set).
+function upSortOptions() {
+  return Object.entries(UP_GROUPS).map(([g, gl]) => {
+    const opts = Object.entries(UP_SORTS).filter(([k, v]) => v.group === g && (k !== 'drive' || state.drive))
+      .map(([k, v]) => `<option value="${k}" ${state.upSort === k ? 'selected' : ''}>${v.label}</option>`).join('');
+    return opts ? `<optgroup label="${gl}">${opts}</optgroup>` : '';
+  }).join('');
+}
+
+// The ranked rows: daily snow bars, next 7 days and measured snow (Upcoming Snow, pass and state pages).
+function upListHTML(rows) {
+  // The middle measured column follows the chosen window: 24 hours, 48 hours or 7 days.
+  const pastKey = PAST_COL[state.upSort] ? state.upSort : 'recent48';
+  const max = Math.max(3, ...rows.flatMap(({ e }) => e.days.map((x) => x.snow)));
+  const first = rows[0]?.e;
+  const dayHead = first ? first.days.map((x) => {
+    const l = dayLabel(x.date, first.todayStr);
+    return `<span class="${l.weekend ? 'wknd' : ''}">${l.short === 'Today' ? 'Tdy' : l.weekend ? l.wk.slice(0, 2) : l.wk[0]}</span>`;
+  }).join('') : '';
+  // Phones show one extra column: whatever the list is sorted by (or last 48h).
+  const extraKey = state.upSort === 'next7' ? 'recent48' : state.upSort;
+  const extra = (r, e) => ({
+    tomorrow: [fmtIn(e.tomorrowBy9), 'by 9am'], recent24: [fmtRecent(e.recent24), 'last 24h'],
+    recent48: [fmtRecent(e.recent48), 'last 48h'], recent7: [fmtRecent(e.recent7), 'last 7 days'],
+    season: [e.season ? fmtIn(e.season.inches) : '–', 'season'], drive: [fmtDrive(driveTo(r.id)), 'drive'],
+  })[extraKey];
+  const list = rows.map(({ r, e }, i) => {
+    const bars = e.days.map((x) => {
+      const h = x.snow < 0.05 ? 2 : Math.max(4, (x.snow / max) * 34);
+      return `<span class="ub ${x.snow < 0.05 ? 'none' : QUALITY[x.q] || 'q-med'} ${x.snow >= POWDER_DAY_IN ? 'pow' : ''}" style="height:${h}px" title="${x.date}: ${fmtIn(x.snow)}"></span>`;
+    }).join('');
+    const [xv, xl] = extra(r, e);
+    const dt = driveTo(r.id);
+    const season = seasonInfo(r.id, nowLocalHour(r.tz).slice(0, 10))?.short;
+    return `<button class="up-row" data-id="${r.id}">
+      <span class="up-rank">${i + 1}</span>
+      <span class="up-name"><b>${state.favorites.includes(r.id) ? '★ ' : ''}${r.name}</b>
+        <small>${r.state} · ${ftLabel(r.elevations.mid)}${dt != null ? ` · 🚗 ${fmtDrive(dt)}` : ''} ${passBadges(r.id)}</small>${season ? `<small class="up-season">${season}</small>` : ''}</span>
+      <span class="up-bars">${bars}</span>
+      <span class="up-num ${state.upSort === 'next7' ? 'sorted' : ''}"><b>${fmtIn(e.next7)}</b><small>next 7 days</small></span>
+      <span class="up-num wide ${state.upSort === 'tomorrow' ? 'sorted' : ''}"><b>${fmtIn(e.tomorrowBy9)}</b><small>by 9am tmw</small></span>
+      <span class="up-num wide ${state.upSort === pastKey ? 'sorted' : ''}"><b>${fmtRecent(e[pastKey])}</b><small>${{ recent24: 'last 24h', recent48: 'last 48h', recent7: 'last 7 days' }[pastKey]}</small></span>
+      <span class="up-num wide ${state.upSort === 'season' ? 'sorted' : ''}"><b>${e.season ? fmtIn(e.season.inches) : '–'}</b><small>${e.pctNormal != null ? `${e.pctNormal}% of normal` : 'season'}</small></span>
+      <span class="up-num narrow sorted"><b>${xv}</b><small>${xl}</small></span>
+    </button>`;
+  }).join('');
+  return `<div class="up-head"><span></span><span>Resort</span><span class="up-bars">${dayHead}</span><span>Next 7d</span>
+        <span class="wide">Tmw 9am</span><span class="wide">${PAST_COL[pastKey]}</span><span class="wide">Season</span><span class="narrow"></span></div>
+    <div class="up-list">${list || '<p class="hint">No resorts match.</p>'}</div>`;
+}
+
 function renderUpcoming() {
   const d = state.upcoming;
   if (!d) { $('upcomingView').innerHTML = '<p class="card hint">Loading every resort…</p>'; return; }
@@ -2328,13 +3452,11 @@ function renderUpcoming() {
     .map(([k, l]) => chip('filter', k, l, state.upFilter === k)).join('');
   const passes = [['any', 'Any pass'], ...Object.entries(PASSES).map(([k, p]) => [k, p.name])]
     .map(([k, l]) => chip('pass', k, l, state.upPass === k)).join('');
-  const sorts = Object.entries(UP_GROUPS).map(([g, gl]) => {
-    const opts = Object.entries(UP_SORTS).filter(([k, v]) => v.group === g && (k !== 'drive' || state.drive))
-      .map(([k, v]) => `<option value="${k}" ${state.upSort === k ? 'selected' : ''}>${v.label}</option>`).join('');
-    return opts ? `<optgroup label="${gl}">${opts}</optgroup>` : '';
-  }).join('');
-  // The middle measured column follows the chosen window: 24 hours, 48 hours or 7 days.
-  const pastKey = PAST_COL[state.upSort] ? state.upSort : 'recent48';
+  const sorts = upSortOptions();
+  // A pass or state picked here also has its own page, with a link to share.
+  const pgPass = state.upPass !== 'any' ? state.upPass : null, pgRegion = Object.hasOwn(STATE_NAMES, state.upFilter) ? state.upFilter : null;
+  const pageLink = pgPass || pgRegion
+    ? `<p class="up-page-link"><a href="${browseHref(pgPass, pgRegion)}">${browseTitle({ pass: pgPass, region: pgRegion })} page, with a link to share →</a></p>` : '';
   const drive = state.drive
     ? `<label class="up-sort">🚗 Within <select id="upDrive">${[[0, 'any time'], [1, '1 hour'], [2, '2 hours'], [3, '3 hours'], [5, '5 hours'], [8, '8 hours']]
       .map(([h, l]) => `<option value="${h}" ${state.upDrive === h ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`
@@ -2360,42 +3482,7 @@ function renderUpcoming() {
   if (state.upMode === 'map') {
     body = stormWinHTML() + radarBarHTML() + '<div id="snowMap" class="snow-map"></div><div id="mapLegend" class="smap-legend"></div><div id="mapTop" class="smap-top"></div>';
   } else {
-    const max = Math.max(3, ...rows.flatMap(({ e }) => e.days.map((x) => x.snow)));
-    const first = rows[0]?.e;
-    const dayHead = first ? first.days.map((x) => {
-      const l = dayLabel(x.date, first.todayStr);
-      return `<span class="${l.weekend ? 'wknd' : ''}">${l.short === 'Today' ? 'Tdy' : l.weekend ? l.wk.slice(0, 2) : l.wk[0]}</span>`;
-    }).join('') : '';
-    // Phones show one extra column: whatever the list is sorted by (or last 48h).
-    const extraKey = state.upSort === 'next7' ? 'recent48' : state.upSort;
-    const extra = (r, e) => ({
-      tomorrow: [fmtIn(e.tomorrowBy9), 'by 9am'], recent24: [fmtRecent(e.recent24), 'last 24h'],
-      recent48: [fmtRecent(e.recent48), 'last 48h'], recent7: [fmtRecent(e.recent7), 'last 7 days'],
-      season: [e.season ? fmtIn(e.season.inches) : '–', 'season'], drive: [fmtDrive(driveTo(r.id)), 'drive'],
-    })[extraKey];
-    const list = rows.map(({ r, e }, i) => {
-      const bars = e.days.map((x) => {
-        const h = x.snow < 0.05 ? 2 : Math.max(4, (x.snow / max) * 34);
-        return `<span class="ub ${x.snow < 0.05 ? 'none' : QUALITY[x.q] || 'q-med'} ${x.snow >= POWDER_DAY_IN ? 'pow' : ''}" style="height:${h}px" title="${x.date}: ${fmtIn(x.snow)}"></span>`;
-      }).join('');
-      const [xv, xl] = extra(r, e);
-      const dt = driveTo(r.id);
-      const season = seasonInfo(r.id, nowLocalHour(r.tz).slice(0, 10))?.short;
-      return `<button class="up-row" data-id="${r.id}">
-        <span class="up-rank">${i + 1}</span>
-        <span class="up-name"><b>${state.favorites.includes(r.id) ? '★ ' : ''}${r.name}</b>
-          <small>${r.state} · ${ftLabel(r.elevations.mid)}${dt != null ? ` · 🚗 ${fmtDrive(dt)}` : ''} ${passBadges(r.id)}</small>${season ? `<small class="up-season">${season}</small>` : ''}</span>
-        <span class="up-bars">${bars}</span>
-        <span class="up-num ${state.upSort === 'next7' ? 'sorted' : ''}"><b>${fmtIn(e.next7)}</b><small>next 7 days</small></span>
-        <span class="up-num wide ${state.upSort === 'tomorrow' ? 'sorted' : ''}"><b>${fmtIn(e.tomorrowBy9)}</b><small>by 9am tmw</small></span>
-        <span class="up-num wide ${state.upSort === pastKey ? 'sorted' : ''}"><b>${fmtRecent(e[pastKey])}</b><small>${{ recent24: 'last 24h', recent48: 'last 48h', recent7: 'last 7 days' }[pastKey]}</small></span>
-        <span class="up-num wide ${state.upSort === 'season' ? 'sorted' : ''}"><b>${e.season ? fmtIn(e.season.inches) : '–'}</b><small>${e.pctNormal != null ? `${e.pctNormal}% of normal` : 'season'}</small></span>
-        <span class="up-num narrow sorted"><b>${xv}</b><small>${xl}</small></span>
-      </button>`;
-    }).join('');
-    body = `<div class="up-head"><span></span><span>Resort</span><span class="up-bars">${dayHead}</span><span>Next 7d</span>
-        <span class="wide">Tmw 9am</span><span class="wide">${PAST_COL[pastKey]}</span><span class="wide">Season</span><span class="narrow"></span></div>
-      <div class="up-list">${list || '<p class="hint">No resorts match.</p>'}</div>`;
+    body = upListHTML(rows);
   }
 
   $('upcomingView').innerHTML = stormsHTML(ids) + planHTML() + `<section class="card">
@@ -2408,10 +3495,51 @@ function renderUpcoming() {
       <div class="chips">${passes}</div>
       <div class="up-tools-right">${drive}${state.upMode === 'map' ? '' : `<label class="up-sort">Sort by <select id="upSort">${sorts}</select></label>`}</div>
     </div>
+    ${pageLink}
     ${body}
     <p class="hint">Forecasts are the model blend at each resort's mid-mountain, updated ${ago(Date.parse(d.generated))}. Snow that already fell is measured: the resort's own report where available, otherwise the nearest snow station (station season totals count early snow that has since melted). A ~ marks mountains with no station, where it's the forecast models' estimate. Passes are 2025–26 lineups; check the pass site before you go. Drive times are estimates that ignore winter road closures.</p>
   </section>`;
   if (state.upMode === 'map') renderSnowMap(rows);
+}
+
+// ---------- pass and state pages ('#pass=ikon', '#region=CO') ----------
+// The Upcoming Snow ranking for one pass or state (or both), as its own page with its own link.
+
+function browseResorts() {
+  const b = state.browse;
+  return b ? RESORTS.filter((r) => (!b.pass || PASSES[b.pass].resorts.includes(r.id)) && (!b.region || r.state === b.region)) : [];
+}
+
+function renderBrowse() {
+  const b = state.browse, d = state.upcoming;
+  const all = browseResorts();
+  const chip = (attr, k, label, on, href) => `<a class="chip-link ${on ? 'on' : ''}" href="${href}" data-${attr}="${k}" ${on ? 'aria-current="page"' : ''}>${label}</a>`;
+  // Chips move to another page; "Any pass" with "All" goes back to Upcoming Snow.
+  const to = (pass, region) => (pass || region ? browseHref(pass, region) : '#upcoming');
+  const passes = [['any', 'Any pass'], ...Object.entries(PASSES).map(([k, p]) => [k, p.name])]
+    .map(([k, l]) => chip('bpass', k, l, (b.pass || 'any') === k, to(k === 'any' ? null : k, b.region))).join('');
+  const regions = [['all', 'All'], ...Object.entries(STATE_NAMES)
+    .filter(([k]) => k === b.region || RESORTS.some((r) => r.state === k && (!b.pass || PASSES[b.pass].resorts.includes(r.id))))]
+    .map(([k, l]) => chip('bregion', k, l, (b.region || 'all') === k, to(b.pass, k === 'all' ? null : k))).join('');
+  // Laid out like Upcoming Snow: states, then passes with the sort beside them.
+  const tools = (sort) => `<div class="up-tools"><div class="chips up-regions" role="group" aria-label="State">${regions}</div></div>
+    <div class="up-tools"><div class="chips" role="group" aria-label="Pass">${passes}</div>${sort}</div>`;
+  if (!d) { $('browseView').innerHTML = `<section class="card">${tools('')}<p class="hint">Loading the forecast for ${all.length} mountains…</p></section>`; return; }
+  const rows = all.filter((r) => d.resorts[r.id]?.days).map((r) => ({ r, e: d.resorts[r.id] })).sort(upOrder);
+  const missing = all.length - rows.length;
+  $('browseView').innerHTML = stormsHTML(rows.map((x) => x.r.id)) + `<section class="card">
+    ${tools(`<div class="up-tools-right"><label class="up-sort">Sort by <select id="browseSort">${upSortOptions()}</select></label></div>`)}
+    ${upListHTML(rows)}
+    <p class="hint">${missing ? `${missing} more ${missing === 1 ? 'has' : 'have'} no forecast in this update. ` : ''}Forecasts are the model blend at each resort's mid-mountain, updated ${ago(Date.parse(d.generated))}. Snow that already fell is measured where a station or resort report is nearby; a ~ marks the models' estimate.${b.pass ? ' Pass lineups change every year and partners can have blackout dates; check the pass site before you go.' : ''}
+      <a href="#upcoming">All mountains on Upcoming Snow →</a></p>
+  </section>`;
+}
+
+async function loadBrowseView(force) {
+  renderHeader();
+  renderBrowse();
+  await loadUpcoming(force);
+  if (state.view === 'browse') { renderHeader(); renderBrowse(); }
 }
 
 // ---------- storm map ----------
@@ -2808,10 +3936,11 @@ function renderAlerts() {
 }
 
 function applyView() {
-  document.body.classList.toggle('fav-mode', state.view === 'favorites');
+  document.body.classList.toggle('fav-mode', state.view === 'favorites' || state.view === 'shared');
   document.body.classList.toggle('list-mode', state.view !== 'resort');
-  $('favView').hidden = state.view !== 'favorites';
+  $('favView').hidden = state.view !== 'favorites' && state.view !== 'shared'; // a shared list uses the Favorites cards
   $('upcomingView').hidden = state.view !== 'upcoming';
+  $('browseView').hidden = state.view !== 'browse';
   if (state.view !== 'upcoming') { radarStop(); state.mapFocus = null; }
   $('compareView').hidden = state.view !== 'compare';
   $('alertsView').hidden = state.view !== 'alerts';
@@ -2863,6 +3992,9 @@ function loadResortExtras() {
   showHistory();
   loadStation();
   loadAvalanche();
+  loadNwsNotes();
+  loadNearbyStations();
+  loadNwsAlerts(); // nws.js: the weather alert banner
   showTrailMap();
   renderGettingThere();
   loadRunTrend();
@@ -2951,6 +4083,16 @@ async function load({ redraw = true } = {}) {
 }
 
 function switchResort(id) {
+  const route = parseRoute(id);
+  if (route) { // a pass or state page, or a shared list
+    state.elev = 'mid';
+    applyRoute(route);
+    history.replaceState(null, '', '#' + routeHash(route));
+    applyView();
+    window.scrollTo(0, 0);
+    if (route.view === 'shared') loadFavView(); else loadBrowseView();
+    return;
+  }
   if (LIST_VIEWS.includes(id)) {
     state.elev = 'mid'; // every mountain and view starts at mid-mountain
     state.view = id;
@@ -2965,6 +4107,7 @@ function switchResort(id) {
   state.elev = 'mid';
   state.view = 'resort';
   state.resortId = id;
+  resetPastWeather();
   noteRecent(id);
   state.selected = null;
   state.mapIdx = 0;
@@ -2982,7 +4125,9 @@ $('topnav').addEventListener('click', (e) => {
 // A changed #mountain in the address (the iPhone app's Nearby list, its widget and alerts,
 // or a pasted link) opens that mountain without reloading the page.
 window.addEventListener('hashchange', () => {
-  const id = decodeURIComponent(location.hash.slice(1));
+  const raw = location.hash.slice(1);
+  if (parseRoute(raw)) { switchResort(raw); return; } // '#pass=ikon', '#region=CO', '#favs=...'
+  const id = decodeURIComponent(raw);
   if (LIST_VIEWS.includes(id) || RESORTS.some((r) => r.id === id)) switchResort(id);
 });
 // Links to a resort inside banners, map popups etc. (data-open="resortId").
@@ -3122,7 +4267,16 @@ $('skiToday').addEventListener('click', (e) => {
   const act = e.target.closest('[data-log]')?.dataset.log;
   if (act === 'add') logToday(); else if (act === 'undo') undoToday();
 });
+$('browseView').addEventListener('click', (e) => {
+  const row = e.target.closest('button.up-row');
+  if (row) switchResort(row.dataset.id);
+});
+$('browseView').addEventListener('change', (e) => {
+  if (e.target.id === 'browseSort') { state.upSort = e.target.value; renderHeader(); renderBrowse(); }
+});
 $('favView').addEventListener('click', (e) => {
+  const sh = e.target.closest('button[data-shared]');
+  if (sh) { sharedAction(sh.dataset.shared); return; }
   const act = e.target.closest('[data-log]')?.dataset.log;
   if (act === 'export') exportLog();
   else if (act === 'import') $('logFile').click();
@@ -3163,26 +4317,45 @@ function shareText() {
 // The default resort opens on the bare URL, so it's shared without a hash.
 const shareURL = () => location.origin + location.pathname + (state.resortId === DEFAULT_RESORT ? '' : '#' + state.resortId);
 
+// Favorites and a shared list share a '#favs=' link (short ids, at most MAX_SHARED);
+// a pass or state page shares its own address.
+function listShareData() {
+  const base = location.origin + location.pathname;
+  if (state.view === 'browse') {
+    const t = browseTitle(state.browse);
+    return { title: `${t} · Snow Forecast`, text: `${t}: mountains ranked by the snow coming`, url: base + '#' + routeHash({ view: 'browse', ...state.browse }) };
+  }
+  const ids = (state.view === 'shared' ? state.shared : state.favorites).slice(0, MAX_SHARED);
+  const names = ids.map(resortName);
+  return {
+    title: 'Ski mountains · Snow Forecast',
+    text: `${ids.length} mountain${ids.length === 1 ? '' : 's'}: ${names.slice(0, 5).join(', ')}${names.length > 5 ? ` and ${names.length - 5} more` : ''}`,
+    url: base + '#' + routeHash({ view: 'shared', ids }),
+  };
+}
+
 // The share button opens a menu: "Share link" (below) or "Share as picture" (share-image.js).
 let shareMsgTimer;
 async function shareLink() {
-  const data = { title: `${resort().name} Snow Forecast`, text: shareText(), url: shareURL() };
+  const data = state.view === 'resort' ? { title: `${resort().name} Snow Forecast`, text: shareText(), url: shareURL() } : listShareData();
   if (navigator.share) {
     try { await navigator.share(data); } catch {} // closing the share sheet throws AbortError
     return;
   }
   try { await navigator.clipboard.writeText(data.url); } catch { prompt('Link:', data.url); return; }
-  $('shareMsg').textContent = 'Link copied';
+  const cut = state.view === 'favorites' && state.favorites.length > MAX_SHARED;
+  $('shareMsg').textContent = cut ? `Link copied (first ${MAX_SHARED})` : 'Link copied';
   clearTimeout(shareMsgTimer);
   shareMsgTimer = setTimeout(() => { $('shareMsg').textContent = ''; }, 2000);
 }
-$('shareBtn').addEventListener('click', (e) => (typeof toggleShareMenu === 'function' ? toggleShareMenu(e) : shareLink()));
+$('shareBtn').addEventListener('click', (e) => (state.view === 'resort' && typeof toggleShareMenu === 'function' ? toggleShareMenu(e) : shareLink()));
 $('elevSeg').addEventListener('click', (e) => {
   const k = e.target.closest('button')?.dataset.elev;
   if (!k) return;
   state.elev = k;
   loadRunTrend();
-  if (state.view === 'favorites') loadFavView(); else if (state.view === 'resort') load();
+  showPastWeather();
+  if (state.view === 'favorites' || state.view === 'shared') loadFavView(); else if (state.view === 'resort') load();
 });
 $('refresh').addEventListener('click', () => { load(); roadsLoadedAt = 0; showRoadStatus(state.resortId); });
 // Summary card "Radar →": the Upcoming Snow map, centered here, radar on.
@@ -3198,12 +4371,14 @@ $('radarLink').addEventListener('click', () => {
 // Reopening the app later (it stays in memory on iPhone) refreshes a stale forecast.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { radarStop(); return; } // reopening redraws the map, radar too
-  if (state.view === 'favorites') loadFavView();
+  if (state.view === 'favorites' || state.view === 'shared') loadFavView();
   else if (state.view === 'upcoming') loadUpcomingView();
+  else if (state.view === 'browse') loadBrowseView(true);
   else if (state.view === 'compare') loadCompareView();
   else {
     if (!state.fetchedAt || Date.now() - state.fetchedAt > STALE_MS) { load(); loadStation(); }
     showRoadStatus(state.resortId); // road status changes through the day; it reloads the file once it's half an hour old
+    loadNwsAlerts(); // asks again once the last answer is 10 minutes old
   }
 });
 setInterval(renderStatus, 60e3);
@@ -3241,8 +4416,10 @@ function applyTab() {
   });
   if (state.view !== 'resort') return;
   if (state.tab === 'summary' && state.days.length) renderSnowSummary(); // strip needs to be visible to scroll
-  if (state.tab === 'mountain') { showTrailMap(); loadAvalanche(); }
-  if (state.tab === 'history') showHistory();
+  if (state.tab === 'daily' && state.days.length) renderPowderRating(); // same for the powder grid
+  if (state.tab === 'daily') loadNwsNotes(); // nws.js
+  if (state.tab === 'mountain') { showTrailMap(); loadAvalanche(); loadNearbyStations(); }
+  if (state.tab === 'history') { showHistory(); showPastWeather(); }
   if (state.tab === 'models') loadRunTrend();
   if (state.tab === 'about') renderAbout();
 }
@@ -3256,14 +4433,21 @@ $('tabs').addEventListener('click', (e) => {
   if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
 });
 applyTab();
+$('nearbyStationsCard').addEventListener('toggle', () => loadNearbyStations());
 $('stormToggle').addEventListener('change', (e) => { stormTotals = e.target.checked; renderModels(); });
 applyTheme();
 
 // Saved forecast first so the app opens instantly; calibration and fresh data follow.
 if (state.view === 'resort') showSaved();
 if (state.view === 'alerts') { renderHeader(); renderAlerts(); }
-loadCalibration().then(() => (state.view === 'favorites' ? loadFavView() : state.view === 'upcoming' ? loadUpcomingView() : state.view === 'compare' ? loadCompareView() : state.view === 'alerts' ? null : load({ redraw: false })));
-loadSeasons().then(() => { renderHeader(); if (state.view === 'upcoming' && state.upcoming) renderUpcoming(); });
+if (state.view === 'browse') loadBrowseView(); // needs only the ranking file, not calibration
+loadCalibration().then(() => (state.view === 'favorites' || state.view === 'shared' ? loadFavView() : state.view === 'upcoming' ? loadUpcomingView()
+  : state.view === 'compare' ? loadCompareView() : state.view === 'alerts' || state.view === 'browse' ? null : load({ redraw: false })));
+loadSeasons().then(() => {
+  renderHeader();
+  if (state.view === 'upcoming' && state.upcoming) renderUpcoming();
+  if (state.view === 'browse' && state.upcoming) renderBrowse();
+});
 loadReports().then(() => { if (state.view === 'resort') { renderSnowReport(); if (state.days.length) renderSnowSummary(); } });
 if (state.view === 'resort') loadResortExtras();
 
