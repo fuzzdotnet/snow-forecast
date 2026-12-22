@@ -1,6 +1,17 @@
 {
- "updated": "2026-12-21",
+ "updated": "2026-12-22",
  "stations": {
+  "468308": [
+   {
+    "from": "2026-12-17",
+    "to": "2026-12-19",
+    "measuredIn": 2.5,
+    "waterIn": 0.9,
+    "ratio": 6,
+    "ahead1In": 0.9,
+    "ahead3In": null
+   }
+  ],
   "356:CA:SNTL": [
    {
     "from": "2026-12-03",
@@ -51,12 +62,12 @@
   "428:CA:SNTL": [
    {
     "from": "2026-12-20",
-    "to": "2026-12-20",
-    "measuredIn": 7,
-    "waterIn": 0.9,
-    "ratio": 7.8,
-    "ahead1In": 10.1,
-    "ahead3In": 7.9
+    "to": "2026-12-21",
+    "measuredIn": 12,
+    "waterIn": 1.4,
+    "ratio": 8.6,
+    "ahead1In": 14.4,
+    "ahead3In": 12.9
    },
    {
     "from": "2026-12-03",
@@ -98,12 +109,12 @@
   "518:CA:SNTL": [
    {
     "from": "2026-12-20",
-    "to": "2026-12-20",
-    "measuredIn": 6,
-    "waterIn": 1,
-    "ratio": 6,
-    "ahead1In": 5.6,
-    "ahead3In": 3.7
+    "to": "2026-12-21",
+    "measuredIn": 15,
+    "waterIn": 1.7,
+    "ratio": 8.8,
+    "ahead1In": 10.6,
+    "ahead3In": 6.6
    },
    {
     "from": "2026-12-03",
@@ -145,12 +156,12 @@
   "848:CA:SNTL": [
    {
     "from": "2026-12-20",
-    "to": "2026-12-20",
-    "measuredIn": 10,
-    "waterIn": 1.1,
-    "ratio": 9.1,
-    "ahead1In": 12,
-    "ahead3In": 12.3
+    "to": "2026-12-21",
+    "measuredIn": 16,
+    "waterIn": 1.6,
+    "ratio": 10,
+    "ahead1In": 16.8,
+    "ahead3In": 18.4
    },
    {
     "from": "2026-12-03",
@@ -176,8 +187,8 @@
     "measuredIn": 26,
     "waterIn": 4.9,
     "ratio": 6,
-    "ahead1In": 27.2,
-    "ahead3In": 23.7
+    "ahead1In": 27.1,
+    "ahead3In": 23.6
    },
    {
     "from": "2026-11-15",
@@ -224,7 +235,7 @@
     "waterIn": 0.7,
     "ratio": 11.4,
     "ahead1In": 6.9,
-    "ahead3In": 5.7
+    "ahead3In": 5.6
    },
    {
     "from": "2026-11-13",
@@ -233,18 +244,18 @@
     "waterIn": 0.8,
     "ratio": 8.7,
     "ahead1In": 10.8,
-    "ahead3In": 11.4
+    "ahead3In": 11.3
    }
   ],
   "834:CA:SNTL": [
    {
     "from": "2026-12-20",
-    "to": "2026-12-20",
-    "measuredIn": 5,
-    "waterIn": 0.8,
-    "ratio": 6.2,
-    "ahead1In": 5.1,
-    "ahead3In": 4.4
+    "to": "2026-12-21",
+    "measuredIn": 9,
+    "waterIn": 1.2,
+    "ratio": 7.5,
+    "ahead1In": 7.5,
+    "ahead3In": 6.6
    },
    {
     "from": "2026-12-03",
@@ -270,7 +281,7 @@
     "measuredIn": 21,
     "waterIn": 2.8,
     "ratio": 7.5,
-    "ahead1In": 17.8,
+    "ahead1In": 17.7,
     "ahead3In": 15.4
    },
    {
@@ -286,12 +297,12 @@
   "784:CA:SNTL": [
    {
     "from": "2026-12-20",
-    "to": "2026-12-20",
-    "measuredIn": 6,
-    "waterIn": 0.7,
-    "ratio": 8.6,
-    "ahead1In": 12.3,
-    "ahead3In": 10.1
+    "to": "2026-12-21",
+    "measuredIn": 15,
+    "waterIn": 1.3,
+    "ratio": 11.5,
+    "ahead1In": 21.1,
+    "ahead3In": 19.1
    },
    {
     "from": "2026-12-03",
@@ -327,18 +338,18 @@
     "waterIn": 1.6,
     "ratio": 6.9,
     "ahead1In": 10.7,
-    "ahead3In": 10.7
+    "ahead3In": 10.6
    }
   ],
   "463:CA:SNTL": [
    {
     "from": "2026-12-20",
-    "to": "2026-12-20",
-    "measuredIn": 6,
-    "waterIn": 1,
-    "ratio": 6,
-    "ahead1In": 8.3,
-    "ahead3In": 6.1
+    "to": "2026-12-21",
+    "measuredIn": 16,
+    "waterIn": 1.6,
+    "ratio": 10,
+    "ahead1In": 19.1,
+    "ahead3In": 14.7
    },
    {
     "from": "2026-11-18",
@@ -356,7 +367,7 @@
     "waterIn": 1,
     "ratio": 11,
     "ahead1In": 9.5,
-    "ahead3In": 7.2
+    "ahead3In": 7.1
    },
    {
     "from": "2026-11-13",
@@ -364,7 +375,7 @@
     "measuredIn": 8,
     "waterIn": 1.2,
     "ratio": 6.7,
-    "ahead1In": 11,
+    "ahead1In": 10.9,
     "ahead3In": 11.1
    }
   ],
@@ -417,6 +428,15 @@
   ],
   "1101:CO:SNTL": [
    {
+    "from": "2026-12-21",
+    "to": "2026-12-21",
+    "measuredIn": 5,
+    "waterIn": 0.4,
+    "ratio": 12.5,
+    "ahead1In": 2.9,
+    "ahead3In": 2.3
+   },
+   {
     "from": "2026-12-17",
     "to": "2026-12-18",
     "measuredIn": 0,
@@ -451,18 +471,18 @@
     "ratio": 6,
     "ahead1In": 0.3,
     "ahead3In": 0.3
-   },
-   {
-    "from": "2026-11-27",
-    "to": "2026-11-28",
-    "measuredIn": 6,
-    "waterIn": 0.9,
-    "ratio": 6.7,
-    "ahead1In": 4.6,
-    "ahead3In": 4.3
    }
   ],
   "1040:CO:SNTL": [
+   {
+    "from": "2026-12-21",
+    "to": "2026-12-21",
+    "measuredIn": 4,
+    "waterIn": 0.3,
+    "ratio": 13.3,
+    "ahead1In": 4.3,
+    "ahead3In": 3.5
+   },
    {
     "from": "2026-12-18",
     "to": "2026-12-18",
@@ -498,18 +518,18 @@
     "ratio": 6,
     "ahead1In": 0.2,
     "ahead3In": 0.4
-   },
-   {
-    "from": "2026-11-25",
-    "to": "2026-11-28",
-    "measuredIn": 5,
-    "waterIn": 0.7,
-    "ratio": 7.1,
-    "ahead1In": 4.3,
-    "ahead3In": 5.1
    }
   ],
   "415:CO:SNTL": [
+   {
+    "from": "2026-12-20",
+    "to": "2026-12-21",
+    "measuredIn": 5,
+    "waterIn": 0.4,
+    "ratio": 12.5,
+    "ahead1In": 1.6,
+    "ahead3In": 1.5
+   },
    {
     "from": "2026-12-17",
     "to": "2026-12-18",
@@ -573,7 +593,7 @@
     "waterIn": 0.3,
     "ratio": 6,
     "ahead1In": 3,
-    "ahead3In": 2.1
+    "ahead3In": 2
    },
    {
     "from": "2026-11-19",
@@ -782,7 +802,7 @@
     "measuredIn": 3,
     "waterIn": 0.4,
     "ratio": 7.5,
-    "ahead1In": 4.4,
+    "ahead1In": 4.3,
     "ahead3In": 4.4
    }
   ],
@@ -826,6 +846,15 @@
   ],
   "713:CO:SNTL": [
    {
+    "from": "2026-12-21",
+    "to": "2026-12-21",
+    "measuredIn": 3,
+    "waterIn": 0.3,
+    "ratio": 10,
+    "ahead1In": 1.3,
+    "ahead3In": 2.7
+   },
+   {
     "from": "2026-12-14",
     "to": "2026-12-15",
     "measuredIn": 1,
@@ -850,7 +879,7 @@
     "waterIn": 0.6,
     "ratio": 11.7,
     "ahead1In": 4,
-    "ahead3In": 2
+    "ahead3In": 1.9
    },
    {
     "from": "2026-11-19",
@@ -860,18 +889,18 @@
     "ratio": 10,
     "ahead1In": 5.4,
     "ahead3In": 5.8
-   },
-   {
-    "from": "2026-11-17",
-    "to": "2026-11-17",
-    "measuredIn": 5,
-    "waterIn": 0.7,
-    "ratio": 7.1,
-    "ahead1In": 2.5,
-    "ahead3In": 2.1
    }
   ],
   "485:CO:SNTL": [
+   {
+    "from": "2026-12-21",
+    "to": "2026-12-21",
+    "measuredIn": 4,
+    "waterIn": 0.3,
+    "ratio": 13.3,
+    "ahead1In": 1.9,
+    "ahead3In": 1.9
+   },
    {
     "from": "2026-12-11",
     "to": "2026-12-15",
@@ -911,6 +940,15 @@
   ],
   "737:CO:SNTL": [
    {
+    "from": "2026-12-20",
+    "to": "2026-12-21",
+    "measuredIn": 6,
+    "waterIn": 0.5,
+    "ratio": 12,
+    "ahead1In": 8.1,
+    "ahead3In": 7.5
+   },
+   {
     "from": "2026-12-11",
     "to": "2026-12-12",
     "measuredIn": 6,
@@ -926,7 +964,7 @@
     "waterIn": 3.5,
     "ratio": 6,
     "ahead1In": 13.4,
-    "ahead3In": 13.3
+    "ahead3In": 13.2
    },
    {
     "from": "2026-11-14",
@@ -934,7 +972,7 @@
     "measuredIn": 2,
     "waterIn": 0.5,
     "ratio": 6,
-    "ahead1In": 1.9,
+    "ahead1In": 1.8,
     "ahead3In": 2
    }
   ],
@@ -1007,6 +1045,15 @@
   ],
   "335:CO:SNTL": [
    {
+    "from": "2026-12-20",
+    "to": "2026-12-21",
+    "measuredIn": 4,
+    "waterIn": 0.3,
+    "ratio": 13.3,
+    "ahead1In": 1.8,
+    "ahead3In": 1.7
+   },
+   {
     "from": "2026-12-17",
     "to": "2026-12-18",
     "measuredIn": 0,
@@ -1031,7 +1078,7 @@
     "waterIn": 0.4,
     "ratio": 10,
     "ahead1In": 4.9,
-    "ahead3In": 7.9
+    "ahead3In": 7.8
    },
    {
     "from": "2026-11-25",
@@ -1041,25 +1088,25 @@
     "ratio": 7.8,
     "ahead1In": 7.4,
     "ahead3In": 5.5
-   },
-   {
-    "from": "2026-11-21",
-    "to": "2026-11-21",
-    "measuredIn": 4,
-    "waterIn": 0.3,
-    "ratio": 13.3,
-    "ahead1In": 0.8,
-    "ahead3In": 0.9
    }
   ],
   "874:CO:SNTL": [
+   {
+    "from": "2026-12-21",
+    "to": "2026-12-21",
+    "measuredIn": 1,
+    "waterIn": 0.3,
+    "ratio": 6,
+    "ahead1In": 0.8,
+    "ahead3In": 2.8
+   },
    {
     "from": "2026-11-14",
     "to": "2026-11-23",
     "measuredIn": 21,
     "waterIn": 3.9,
     "ratio": 6,
-    "ahead1In": 13.8,
+    "ahead1In": 13.7,
     "ahead3In": 12.1
    }
   ],
@@ -1112,6 +1159,15 @@
   ],
   "1115:UT:SNTL": [
    {
+    "from": "2026-12-21",
+    "to": "2026-12-21",
+    "measuredIn": 5,
+    "waterIn": 0.4,
+    "ratio": 12.5,
+    "ahead1In": 7.2,
+    "ahead3In": 6.8
+   },
+   {
     "from": "2026-12-15",
     "to": "2026-12-15",
     "measuredIn": 3,
@@ -1146,18 +1202,18 @@
     "ratio": 6,
     "ahead1In": 5.3,
     "ahead3In": 4
-   },
-   {
-    "from": "2026-11-19",
-    "to": "2026-11-20",
-    "measuredIn": 12,
-    "waterIn": 1.3,
-    "ratio": 9.2,
-    "ahead1In": 10.7,
-    "ahead3In": 11.7
    }
   ],
   "1154:UT:SNTL": [
+   {
+    "from": "2026-12-21",
+    "to": "2026-12-21",
+    "measuredIn": 6,
+    "waterIn": 0.4,
+    "ratio": 15,
+    "ahead1In": 6.9,
+    "ahead3In": 6.4
+   },
    {
     "from": "2026-11-19",
     "to": "2026-11-19",
@@ -1173,7 +1229,7 @@
     "measuredIn": 8,
     "waterIn": 1.3,
     "ratio": 6.2,
-    "ahead1In": 8.3,
+    "ahead1In": 8.2,
     "ahead3In": 7.1
    },
    {
@@ -1187,6 +1243,15 @@
    }
   ],
   "366:UT:SNTL": [
+   {
+    "from": "2026-12-21",
+    "to": "2026-12-21",
+    "measuredIn": 3,
+    "waterIn": 0.4,
+    "ratio": 7.5,
+    "ahead1In": 3.6,
+    "ahead3In": 4
+   },
    {
     "from": "2026-12-11",
     "to": "2026-12-15",
@@ -1221,16 +1286,7 @@
     "waterIn": 3.9,
     "ratio": 6,
     "ahead1In": 13.8,
-    "ahead3In": 15.4
-   },
-   {
-    "from": "2026-11-13",
-    "to": "2026-11-15",
-    "measuredIn": 3,
-    "waterIn": 0.6,
-    "ratio": 6,
-    "ahead1In": 4.7,
-    "ahead3In": 5
+    "ahead3In": 15.3
    }
   ],
   "814:UT:SNTL": [
@@ -1302,6 +1358,15 @@
   ],
   "333:UT:SNTL": [
    {
+    "from": "2026-12-21",
+    "to": "2026-12-21",
+    "measuredIn": 5,
+    "waterIn": 0.3,
+    "ratio": 16.7,
+    "ahead1In": 8,
+    "ahead3In": 7.6
+   },
+   {
     "from": "2026-12-14",
     "to": "2026-12-15",
     "measuredIn": 0,
@@ -1334,20 +1399,20 @@
     "measuredIn": 11,
     "waterIn": 2.9,
     "ratio": 6,
-    "ahead1In": 22.7,
+    "ahead1In": 22.6,
     "ahead3In": 21.4
-   },
-   {
-    "from": "2026-11-14",
-    "to": "2026-11-14",
-    "measuredIn": 0,
-    "waterIn": 0.9,
-    "ratio": 6,
-    "ahead1In": 4.9,
-    "ahead3In": 5
    }
   ],
   "1300:UT:SNTL": [
+   {
+    "from": "2026-12-21",
+    "to": "2026-12-21",
+    "measuredIn": 6,
+    "waterIn": 0.5,
+    "ratio": 12,
+    "ahead1In": 7.4,
+    "ahead3In": 7.1
+   },
    {
     "from": "2026-12-15",
     "to": "2026-12-15",
@@ -1372,7 +1437,7 @@
     "measuredIn": 14,
     "waterIn": 2,
     "ratio": 7,
-    "ahead1In": 9.7,
+    "ahead1In": 9.6,
     "ahead3In": null
    },
    {
@@ -1383,15 +1448,6 @@
     "ratio": 6,
     "ahead1In": 2.5,
     "ahead3In": 2.4
-   },
-   {
-    "from": "2026-11-17",
-    "to": "2026-11-20",
-    "measuredIn": 20,
-    "waterIn": 3.5,
-    "ratio": 6,
-    "ahead1In": 19.5,
-    "ahead3In": 17
    }
   ],
   "332:UT:SNTL": [
@@ -1402,7 +1458,7 @@
     "waterIn": 0.9,
     "ratio": 6.7,
     "ahead1In": null,
-    "ahead3In": 8.3
+    "ahead3In": 8.2
    },
    {
     "from": "2026-12-03",
@@ -1419,8 +1475,8 @@
     "measuredIn": 14,
     "waterIn": 4.3,
     "ratio": 6,
-    "ahead1In": 32.7,
-    "ahead3In": 28.9
+    "ahead1In": 32.6,
+    "ahead3In": 28.8
    },
    {
     "from": "2026-11-14",
@@ -1458,29 +1514,40 @@
     "waterIn": 0.6,
     "ratio": 6,
     "ahead1In": 3.6,
-    "ahead3In": 5.5
+    "ahead3In": 5.4
+   }
+  ],
+  "1326:CO:SNTL": [
+   {
+    "from": "2026-12-21",
+    "to": "2026-12-21",
+    "measuredIn": 0,
+    "waterIn": 0.3,
+    "ratio": 6,
+    "ahead1In": 3.1,
+    "ahead3In": 3
    }
   ],
   "1049:CA:SNTL": [
    {
     "from": "2026-12-20",
-    "to": "2026-12-20",
-    "measuredIn": 11,
-    "waterIn": 0.9,
-    "ratio": 12.2,
-    "ahead1In": 14,
-    "ahead3In": 9.8
+    "to": "2026-12-21",
+    "measuredIn": 15,
+    "waterIn": 1.3,
+    "ratio": 11.5,
+    "ahead1In": 19.1,
+    "ahead3In": 12.6
    }
   ],
   "841:WA:SNTL": [
    {
     "from": "2026-12-20",
-    "to": "2026-12-20",
+    "to": "2026-12-21",
     "measuredIn": 9,
-    "waterIn": 1.1,
-    "ratio": 8.2,
-    "ahead1In": 10.3,
-    "ahead3In": 7.8
+    "waterIn": 1.2,
+    "ratio": 7.5,
+    "ahead1In": 10.2,
+    "ahead3In": 7.3
    },
    {
     "from": "2026-12-18",
@@ -1495,23 +1562,23 @@
   "341:OR:SNTL": [
    {
     "from": "2026-12-20",
-    "to": "2026-12-20",
-    "measuredIn": 5,
-    "waterIn": 0.8,
-    "ratio": 6.3,
-    "ahead1In": 7.2,
-    "ahead3In": 6.5
+    "to": "2026-12-21",
+    "measuredIn": 8,
+    "waterIn": 1.1,
+    "ratio": 7.3,
+    "ahead1In": 13.1,
+    "ahead3In": 11.8
    }
   ],
   "388:OR:SNTL": [
    {
     "from": "2026-12-18",
-    "to": "2026-12-20",
-    "measuredIn": 1,
-    "waterIn": 3.3,
+    "to": "2026-12-21",
+    "measuredIn": 19,
+    "waterIn": 4.6,
     "ratio": 6,
-    "ahead1In": 21.1,
-    "ahead3In": 18.8
+    "ahead1In": 27,
+    "ahead3In": 24.5
    }
   ],
   "370:ID:SNTL": [
@@ -1536,15 +1603,15 @@
     "ahead3In": null
    }
   ],
-  "727:MT:SNTL": [
+  "1299:ID:SNTL": [
    {
-    "from": "2026-12-19",
-    "to": "2026-12-20",
-    "measuredIn": 12,
-    "waterIn": 1.6,
-    "ratio": 7.5,
-    "ahead1In": 13.3,
-    "ahead3In": 10.2
+    "from": "2026-12-21",
+    "to": "2026-12-21",
+    "measuredIn": 4,
+    "waterIn": 0.6,
+    "ratio": 6.7,
+    "ahead1In": 1.5,
+    "ahead3In": 1.6
    }
   ],
   "1306:ID:SNTL": [
@@ -1562,7 +1629,7 @@
    {
     "from": "2026-12-18",
     "to": "2026-12-20",
-    "measuredIn": 1,
+    "measuredIn": 3,
     "waterIn": 1.8,
     "ratio": 6,
     "ahead1In": 8.3,
@@ -1583,12 +1650,12 @@
   "1144:MT:SNTL": [
    {
     "from": "2026-12-18",
-    "to": "2026-12-20",
-    "measuredIn": 6,
-    "waterIn": 1.3,
-    "ratio": 6,
-    "ahead1In": 6,
-    "ahead3In": 6.4
+    "to": "2026-12-21",
+    "measuredIn": 11,
+    "waterIn": 1.7,
+    "ratio": 6.5,
+    "ahead1In": 8.5,
+    "ahead3In": 9.9
    }
   ],
   "929:MT:SNTL": [
@@ -1605,44 +1672,55 @@
   "903:MT:SNTL": [
    {
     "from": "2026-12-17",
-    "to": "2026-12-20",
-    "measuredIn": 13,
-    "waterIn": 2,
-    "ratio": 6.5,
-    "ahead1In": 10.9,
+    "to": "2026-12-21",
+    "measuredIn": 15,
+    "waterIn": 2.2,
+    "ratio": 6.8,
+    "ahead1In": 12.5,
     "ahead3In": null
+   }
+  ],
+  "901:MT:SNTL": [
+   {
+    "from": "2026-12-18",
+    "to": "2026-12-21",
+    "measuredIn": 18,
+    "waterIn": 2.5,
+    "ratio": 7.2,
+    "ahead1In": 19.7,
+    "ahead3In": 22.7
    }
   ],
   "407:MT:SNTL": [
    {
-    "from": "2026-12-20",
+    "from": "2026-12-18",
     "to": "2026-12-20",
-    "measuredIn": 3,
+    "measuredIn": 4,
     "waterIn": 0.4,
-    "ratio": 7.5,
-    "ahead1In": 3.5,
-    "ahead3In": 1.8
+    "ratio": 10,
+    "ahead1In": 7,
+    "ahead3In": 3.5
    }
   ],
   "437:MT:SNTL": [
    {
     "from": "2026-12-20",
-    "to": "2026-12-20",
-    "measuredIn": 4,
-    "waterIn": 0.3,
-    "ratio": 13.3,
-    "ahead1In": 4.3,
-    "ahead3In": 5.8
+    "to": "2026-12-21",
+    "measuredIn": 6,
+    "waterIn": 0.5,
+    "ratio": 12,
+    "ahead1In": 5.9,
+    "ahead3In": 7.8
    }
   ],
   "311:MT:SNTL": [
    {
     "from": "2026-12-17",
-    "to": "2026-12-20",
-    "measuredIn": 18,
-    "waterIn": 2.3,
-    "ratio": 7.8,
-    "ahead1In": 15.8,
+    "to": "2026-12-21",
+    "measuredIn": 19,
+    "waterIn": 2.6,
+    "ratio": 7.3,
+    "ahead1In": 21.1,
     "ahead3In": null
    }
   ],
@@ -1668,37 +1746,48 @@
     "ahead3In": 1.6
    }
   ],
+  "509:WY:SNTL": [
+   {
+    "from": "2026-12-21",
+    "to": "2026-12-21",
+    "measuredIn": 3,
+    "waterIn": 0.3,
+    "ratio": 10,
+    "ahead1In": 1.9,
+    "ahead3In": 2.1
+   }
+  ],
   "930:MT:SNTL": [
    {
     "from": "2026-12-17",
-    "to": "2026-12-20",
-    "measuredIn": 7,
-    "waterIn": 1,
-    "ratio": 7,
-    "ahead1In": 7.9,
+    "to": "2026-12-21",
+    "measuredIn": 8,
+    "waterIn": 1.3,
+    "ratio": 6.2,
+    "ahead1In": 7.8,
     "ahead3In": null
    }
   ],
   "1311:MT:SNTL": [
    {
     "from": "2026-12-17",
-    "to": "2026-12-20",
-    "measuredIn": 9,
-    "waterIn": 1.8,
+    "to": "2026-12-21",
+    "measuredIn": 10,
+    "waterIn": 2.1,
     "ratio": 6,
-    "ahead1In": 11.2,
+    "ahead1In": 18.5,
     "ahead3In": null
    }
   ],
   "1242:NV:SNTL": [
    {
     "from": "2026-12-20",
-    "to": "2026-12-20",
+    "to": "2026-12-21",
     "measuredIn": 5,
-    "waterIn": 0.4,
-    "ratio": 12.5,
-    "ahead1In": 6.5,
-    "ahead3In": 4.1
+    "waterIn": 0.6,
+    "ratio": 8.3,
+    "ahead1In": 5.2,
+    "ahead3In": 3.7
    }
   ],
   "652:NV:SNTL": [
@@ -1710,6 +1799,17 @@
     "ratio": 7,
     "ahead1In": 4.6,
     "ahead3In": 3.1
+   }
+  ],
+  "927:AZ:SNTL": [
+   {
+    "from": "2026-12-20",
+    "to": "2026-12-21",
+    "measuredIn": 10,
+    "waterIn": 1.2,
+    "ratio": 8.3,
+    "ahead1In": 3.2,
+    "ahead3In": 1.7
    }
   ],
   "1103:AK:SNTL": [
@@ -1726,11 +1826,11 @@
   "2C09Q": [
    {
     "from": "2026-12-17",
-    "to": "2026-12-20",
-    "measuredIn": 7.1,
-    "waterIn": 1.38,
-    "ratio": 6,
-    "ahead1In": 4.5,
+    "to": "2026-12-21",
+    "measuredIn": 21.3,
+    "waterIn": 2.24,
+    "ratio": 9.5,
+    "ahead1In": 13.1,
     "ahead3In": null
    }
   ]
