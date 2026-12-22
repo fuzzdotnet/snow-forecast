@@ -10,7 +10,8 @@ const FORECAST_DAYS = 15;
 
 // weight(leadHours) is the prior; calibration multiplies it by measured skill.
 const MODELS = [
-  { id: 'ncep_hrrr_conus', name: 'HRRR', note: '3 km · 2 days', weight: (h) => (h < 24 ? 2 : 1.5) },
+  // HRRR's map ends just short of these two: it answers zero there instead of blank, which would drag the blend down.
+  { id: 'ncep_hrrr_conus', name: 'HRRR', note: '3 km · 2 days', weight: (h) => (h < 24 ? 2 : 1.5), hideAt: ['sun-peaks', 'lake-louise'] },
   { id: 'ncep_nbm_conus', name: 'NBM', note: '2.5 km · 11 days', weight: () => 1.5 },
   { id: 'ecmwf_ifs', name: 'ECMWF', note: '9 km · 15 days', weight: () => 1.5 },
   { id: 'gfs_global', name: 'GFS', note: '13 km · 16 days', weight: () => 1 },
