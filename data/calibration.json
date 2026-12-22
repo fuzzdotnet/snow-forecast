@@ -7909,6 +7909,246 @@
         "calibratedMaeMm": 3.46
       }
     },
+    "fernie": {
+      "updated": "2026-12-22",
+      "stations": [
+        "Morrissey Ridge"
+      ],
+      "period": "2022-11-01 to 2026-12-20 (Nov–Apr)",
+      "models": {
+        "ncep_hrrr_conus": {
+          "ratio": 1.553,
+          "r": 0.728,
+          "maeMm": 6.37,
+          "days": 750,
+          "weight": 0.681,
+          "measuredRatio": 2
+        },
+        "ncep_nbm_conus": {
+          "ratio": 1.665,
+          "r": 0.882,
+          "maeMm": 3.76,
+          "days": 405,
+          "weight": 1
+        },
+        "ecmwf_ifs": {
+          "ratio": 1.596,
+          "r": 0.841,
+          "maeMm": 3.68,
+          "days": 750,
+          "weight": 0.909
+        },
+        "gfs_global": {
+          "ratio": 1.413,
+          "r": 0.791,
+          "maeMm": 3.52,
+          "days": 735,
+          "weight": 0.804
+        },
+        "gem_seamless": {
+          "ratio": 1.173,
+          "r": 0.825,
+          "maeMm": 4,
+          "days": 730,
+          "weight": 0.875
+        },
+        "icon_seamless": {
+          "ratio": 2,
+          "r": 0.766,
+          "maeMm": 4.46,
+          "days": 736,
+          "weight": 0.754
+        },
+        "ukmo_seamless": {
+          "ratio": 1.471,
+          "r": 0.871,
+          "maeMm": 3.3,
+          "days": 750,
+          "weight": 0.975
+        },
+        "ecmwf_aifs025_single": {
+          "ratio": 1.768,
+          "r": 0.773,
+          "maeMm": 4.84,
+          "days": 298,
+          "weight": 0.768
+        },
+        "ncep_aigfs025": {
+          "ratio": 1.398,
+          "r": 0.608,
+          "maeMm": 4.57,
+          "days": 162,
+          "weight": 0.475
+        }
+      },
+      "check": {
+        "wetDays": 446,
+        "rawPctOfObserved": 67,
+        "calibratedPctOfObserved": 100,
+        "rawMaeMm": 3.05,
+        "calibratedMaeMm": 2.65
+      }
+    },
+    "revelstoke": {
+      "updated": "2026-12-22",
+      "stations": [
+        "Mount Revelstoke"
+      ],
+      "period": "2022-11-01 to 2026-12-20 (Nov–Apr)",
+      "models": {
+        "ncep_hrrr_conus": {
+          "ratio": 1.504,
+          "r": 0.72,
+          "maeMm": 6.22,
+          "days": 755,
+          "weight": 0.709,
+          "measuredRatio": 2
+        },
+        "ncep_nbm_conus": {
+          "ratio": 1.977,
+          "r": 0.855,
+          "maeMm": 4.99,
+          "days": 403,
+          "weight": 1
+        },
+        "ecmwf_ifs": {
+          "ratio": 1.627,
+          "r": 0.83,
+          "maeMm": 4.28,
+          "days": 755,
+          "weight": 0.942
+        },
+        "gfs_global": {
+          "ratio": 1.403,
+          "r": 0.836,
+          "maeMm": 4.42,
+          "days": 740,
+          "weight": 0.956
+        },
+        "gem_seamless": {
+          "ratio": 1.394,
+          "r": 0.853,
+          "maeMm": 4.5,
+          "days": 734,
+          "weight": 0.995
+        },
+        "icon_seamless": {
+          "ratio": 1.105,
+          "r": 0.801,
+          "maeMm": 4.41,
+          "days": 739,
+          "weight": 0.878
+        },
+        "ukmo_seamless": {
+          "ratio": 1.519,
+          "r": 0.829,
+          "maeMm": 4.27,
+          "days": 755,
+          "weight": 0.94
+        },
+        "ecmwf_aifs025_single": {
+          "ratio": 1.538,
+          "r": 0.779,
+          "maeMm": 5.26,
+          "days": 298,
+          "weight": 0.83
+        },
+        "ncep_aigfs025": {
+          "ratio": 1.424,
+          "r": 0.711,
+          "maeMm": 5.42,
+          "days": 160,
+          "weight": 0.692
+        }
+      },
+      "check": {
+        "wetDays": 476,
+        "rawPctOfObserved": 70,
+        "calibratedPctOfObserved": 100,
+        "rawMaeMm": 3.9,
+        "calibratedMaeMm": 3.44
+      }
+    },
+    "silverstar": {
+      "updated": "2026-12-22",
+      "stations": [
+        "Silver Star Mountain"
+      ],
+      "period": "2022-11-01 to 2026-12-20 (Nov–Apr)",
+      "models": {
+        "ncep_hrrr_conus": {
+          "ratio": 1.39,
+          "r": 0.54,
+          "maeMm": 5.52,
+          "days": 667,
+          "weight": 0.766,
+          "measuredRatio": 2
+        },
+        "ncep_nbm_conus": {
+          "ratio": 1.052,
+          "r": 0.548,
+          "maeMm": 3.88,
+          "days": 363,
+          "weight": 0.789
+        },
+        "ecmwf_ifs": {
+          "ratio": 1.436,
+          "r": 0.555,
+          "maeMm": 4.11,
+          "days": 667,
+          "weight": 0.809
+        },
+        "gfs_global": {
+          "ratio": 1.959,
+          "r": 0.478,
+          "maeMm": 4.85,
+          "days": 653,
+          "weight": 0.6
+        },
+        "gem_seamless": {
+          "ratio": 1.137,
+          "r": 0.504,
+          "maeMm": 4.43,
+          "days": 646,
+          "weight": 0.667
+        },
+        "icon_seamless": {
+          "ratio": 1.449,
+          "r": 0.538,
+          "maeMm": 4.14,
+          "days": 652,
+          "weight": 0.76
+        },
+        "ukmo_seamless": {
+          "ratio": 1.306,
+          "r": 0.617,
+          "maeMm": 4.24,
+          "days": 667,
+          "weight": 1
+        },
+        "ecmwf_aifs025_single": {
+          "ratio": 1.465,
+          "r": 0.544,
+          "maeMm": 4.38,
+          "days": 266,
+          "weight": 0.777
+        },
+        "ncep_aigfs025": {
+          "ratio": 2,
+          "r": 0.464,
+          "maeMm": 5.67,
+          "days": 149,
+          "weight": 0.566
+        }
+      },
+      "check": {
+        "wetDays": 392,
+        "rawPctOfObserved": 73,
+        "calibratedPctOfObserved": 100,
+        "rawMaeMm": 3.33,
+        "calibratedMaeMm": 3.46
+      }
+    },
     "whistler": {
       "updated": "2026-11-23",
       "stations": [
@@ -7980,6 +8220,283 @@
         "calibratedPctOfObserved": 99,
         "rawMaeMm": 6.66,
         "calibratedMaeMm": 6.23
+      }
+    },
+    "stowe": {
+      "updated": "2026-12-22",
+      "stations": [
+        "Mount Mansfield"
+      ],
+      "period": "2022-11-01 to 2026-12-20 (Nov–Apr)",
+      "models": {
+        "ncep_hrrr_conus": {
+          "ratio": 0.926,
+          "r": 0.278,
+          "maeMm": 7.86,
+          "days": 234,
+          "weight": 1,
+          "measuredRatio": 1.15
+        },
+        "ecmwf_ifs": {
+          "ratio": 1.001,
+          "r": 0.276,
+          "maeMm": 6.24,
+          "days": 234,
+          "weight": 0.986
+        },
+        "gfs_global": {
+          "ratio": 0.852,
+          "r": 0.178,
+          "maeMm": 6.47,
+          "days": 220,
+          "weight": 0.41
+        },
+        "gem_seamless": {
+          "ratio": 0.876,
+          "r": 0.243,
+          "maeMm": 6.55,
+          "days": 212,
+          "weight": 0.764
+        },
+        "icon_seamless": {
+          "ratio": 0.968,
+          "r": 0.256,
+          "maeMm": 6.01,
+          "days": 218,
+          "weight": 0.848
+        },
+        "ukmo_seamless": {
+          "ratio": 0.931,
+          "r": 0.218,
+          "maeMm": 6.55,
+          "days": 234,
+          "weight": 0.615
+        }
+      },
+      "check": {
+        "wetDays": 151,
+        "rawPctOfObserved": 107,
+        "calibratedPctOfObserved": 99,
+        "rawMaeMm": 6.46,
+        "calibratedMaeMm": 6.19
+      }
+    },
+    "wildcat": {
+      "updated": "2026-12-22",
+      "stations": [
+        "Pinkham Notch"
+      ],
+      "period": "2022-11-01 to 2026-12-20 (Nov–Apr)",
+      "models": {
+        "ncep_hrrr_conus": {
+          "ratio": 0.826,
+          "r": 0.614,
+          "maeMm": 6.39,
+          "days": 729,
+          "weight": 0.86,
+          "measuredRatio": 0.98
+        },
+        "ncep_nbm_conus": {
+          "ratio": 0.6,
+          "r": 0.289,
+          "maeMm": 4.64,
+          "days": 371,
+          "weight": 0.25
+        },
+        "ecmwf_ifs": {
+          "ratio": 0.919,
+          "r": 0.662,
+          "maeMm": 5.31,
+          "days": 729,
+          "weight": 1
+        },
+        "gfs_global": {
+          "ratio": 0.745,
+          "r": 0.582,
+          "maeMm": 4.92,
+          "days": 714,
+          "weight": 0.773
+        },
+        "gem_seamless": {
+          "ratio": 0.894,
+          "r": 0.589,
+          "maeMm": 5.92,
+          "days": 707,
+          "weight": 0.792
+        },
+        "icon_seamless": {
+          "ratio": 0.919,
+          "r": 0.629,
+          "maeMm": 5.36,
+          "days": 713,
+          "weight": 0.903
+        },
+        "ukmo_seamless": {
+          "ratio": 0.876,
+          "r": 0.597,
+          "maeMm": 5.22,
+          "days": 729,
+          "weight": 0.813
+        },
+        "ecmwf_aifs025_single": {
+          "ratio": 0.668,
+          "r": 0.041,
+          "maeMm": 4.51,
+          "days": 266,
+          "weight": 0.25
+        },
+        "ncep_aigfs025": {
+          "ratio": 0.675,
+          "r": 0.061,
+          "maeMm": 4.58,
+          "days": 131,
+          "weight": 0.25
+        }
+      },
+      "check": {
+        "wetDays": 430,
+        "rawPctOfObserved": 118,
+        "calibratedPctOfObserved": 99,
+        "rawMaeMm": 5.49,
+        "calibratedMaeMm": 5
+      }
+    },
+    "snowshoe": {
+      "updated": "2026-12-22",
+      "stations": [
+        "Snowshoe"
+      ],
+      "period": "2022-11-01 to 2026-12-20 (Nov–Apr)",
+      "models": {
+        "ncep_hrrr_conus": {
+          "ratio": 1.136,
+          "r": 0.671,
+          "maeMm": 6.08,
+          "days": 760,
+          "weight": 0.932,
+          "measuredRatio": 1.136
+        },
+        "ncep_nbm_conus": {
+          "ratio": 0.946,
+          "r": 0.634,
+          "maeMm": 5.25,
+          "days": 401,
+          "weight": 0.832
+        },
+        "ecmwf_ifs": {
+          "ratio": 1.221,
+          "r": 0.695,
+          "maeMm": 5.24,
+          "days": 760,
+          "weight": 1
+        },
+        "gfs_global": {
+          "ratio": 1.102,
+          "r": 0.664,
+          "maeMm": 5.58,
+          "days": 745,
+          "weight": 0.913
+        },
+        "gem_seamless": {
+          "ratio": 1.125,
+          "r": 0.682,
+          "maeMm": 5.5,
+          "days": 738,
+          "weight": 0.963
+        },
+        "icon_seamless": {
+          "ratio": 1.232,
+          "r": 0.668,
+          "maeMm": 5.93,
+          "days": 744,
+          "weight": 0.924
+        },
+        "ukmo_seamless": {
+          "ratio": 1.191,
+          "r": 0.654,
+          "maeMm": 5.22,
+          "days": 760,
+          "weight": 0.885
+        },
+        "ecmwf_aifs025_single": {
+          "ratio": 1.177,
+          "r": 0.306,
+          "maeMm": 6.96,
+          "days": 294,
+          "weight": 0.25
+        },
+        "ncep_aigfs025": {
+          "ratio": 1.111,
+          "r": 0.324,
+          "maeMm": 6.61,
+          "days": 157,
+          "weight": 0.25
+        }
+      },
+      "check": {
+        "wetDays": 415,
+        "rawPctOfObserved": 87,
+        "calibratedPctOfObserved": 100,
+        "rawMaeMm": 4.63,
+        "calibratedMaeMm": 4.94
+      }
+    },
+    "sun-peaks": {
+      "updated": "2026-12-22",
+      "stations": [
+        "Sun Peaks Mountain"
+      ],
+      "period": "2022-11-01 to 2026-12-20 (Nov–Apr)",
+      "models": {
+        "ncep_nbm_conus": {
+          "ratio": 0.96,
+          "r": 0.528,
+          "maeMm": 3.12,
+          "days": 176,
+          "weight": 1
+        },
+        "ecmwf_ifs": {
+          "ratio": 0.888,
+          "r": 0.473,
+          "maeMm": 3.44,
+          "days": 176,
+          "weight": 0.803
+        },
+        "gfs_global": {
+          "ratio": 1.259,
+          "r": 0.39,
+          "maeMm": 4.09,
+          "days": 176,
+          "weight": 0.546
+        },
+        "gem_seamless": {
+          "ratio": 1.043,
+          "r": 0.381,
+          "maeMm": 4.2,
+          "days": 176,
+          "weight": 0.521
+        },
+        "icon_seamless": {
+          "ratio": 0.876,
+          "r": 0.398,
+          "maeMm": 3.75,
+          "days": 176,
+          "weight": 0.568
+        },
+        "ukmo_seamless": {
+          "ratio": 0.72,
+          "r": 0.48,
+          "maeMm": 3.3,
+          "days": 176,
+          "weight": 0.826
+        }
+      },
+      "check": {
+        "wetDays": 93,
+        "rawPctOfObserved": 108,
+        "calibratedPctOfObserved": 100,
+        "rawMaeMm": 3.26,
+        "calibratedMaeMm": 3.13
       }
     },
     "cypress-mountain": {
@@ -8055,6 +8572,390 @@
         "calibratedMaeMm": 6.23
       },
       "borrowedFrom": "Whistler"
+    },
+    "kimberley": {
+      "updated": "2026-12-22",
+      "stations": [
+        "Morrissey Ridge"
+      ],
+      "period": "2022-11-01 to 2026-12-20 (Nov–Apr)",
+      "models": {
+        "ncep_hrrr_conus": {
+          "ratio": 1.553,
+          "r": 0.728,
+          "maeMm": 6.37,
+          "days": 750,
+          "weight": 0.681,
+          "measuredRatio": 2
+        },
+        "ncep_nbm_conus": {
+          "ratio": 1.665,
+          "r": 0.882,
+          "maeMm": 3.76,
+          "days": 405,
+          "weight": 1
+        },
+        "ecmwf_ifs": {
+          "ratio": 1.596,
+          "r": 0.841,
+          "maeMm": 3.68,
+          "days": 750,
+          "weight": 0.909
+        },
+        "gfs_global": {
+          "ratio": 1.413,
+          "r": 0.791,
+          "maeMm": 3.52,
+          "days": 735,
+          "weight": 0.804
+        },
+        "gem_seamless": {
+          "ratio": 1.173,
+          "r": 0.825,
+          "maeMm": 4,
+          "days": 730,
+          "weight": 0.875
+        },
+        "icon_seamless": {
+          "ratio": 2,
+          "r": 0.766,
+          "maeMm": 4.46,
+          "days": 736,
+          "weight": 0.754
+        },
+        "ukmo_seamless": {
+          "ratio": 1.471,
+          "r": 0.871,
+          "maeMm": 3.3,
+          "days": 750,
+          "weight": 0.975
+        },
+        "ecmwf_aifs025_single": {
+          "ratio": 1.768,
+          "r": 0.773,
+          "maeMm": 4.84,
+          "days": 298,
+          "weight": 0.768
+        },
+        "ncep_aigfs025": {
+          "ratio": 1.398,
+          "r": 0.608,
+          "maeMm": 4.57,
+          "days": 162,
+          "weight": 0.475
+        }
+      },
+      "check": {
+        "wetDays": 446,
+        "rawPctOfObserved": 67,
+        "calibratedPctOfObserved": 100,
+        "rawMaeMm": 3.05,
+        "calibratedMaeMm": 2.65
+      },
+      "borrowedFrom": "Fernie"
+    },
+    "sugarbush": {
+      "updated": "2026-12-22",
+      "stations": [
+        "Mount Mansfield"
+      ],
+      "period": "2022-11-01 to 2026-12-20 (Nov–Apr)",
+      "models": {
+        "ncep_hrrr_conus": {
+          "ratio": 0.926,
+          "r": 0.278,
+          "maeMm": 7.86,
+          "days": 234,
+          "weight": 1,
+          "measuredRatio": 1.15
+        },
+        "ecmwf_ifs": {
+          "ratio": 1.001,
+          "r": 0.276,
+          "maeMm": 6.24,
+          "days": 234,
+          "weight": 0.986
+        },
+        "gfs_global": {
+          "ratio": 0.852,
+          "r": 0.178,
+          "maeMm": 6.47,
+          "days": 220,
+          "weight": 0.41
+        },
+        "gem_seamless": {
+          "ratio": 0.876,
+          "r": 0.243,
+          "maeMm": 6.55,
+          "days": 212,
+          "weight": 0.764
+        },
+        "icon_seamless": {
+          "ratio": 0.968,
+          "r": 0.256,
+          "maeMm": 6.01,
+          "days": 218,
+          "weight": 0.848
+        },
+        "ukmo_seamless": {
+          "ratio": 0.931,
+          "r": 0.218,
+          "maeMm": 6.55,
+          "days": 234,
+          "weight": 0.615
+        }
+      },
+      "check": {
+        "wetDays": 151,
+        "rawPctOfObserved": 107,
+        "calibratedPctOfObserved": 99,
+        "rawMaeMm": 6.46,
+        "calibratedMaeMm": 6.19
+      },
+      "borrowedFrom": "Stowe"
+    },
+    "attitash": {
+      "updated": "2026-12-22",
+      "stations": [
+        "Pinkham Notch"
+      ],
+      "period": "2022-11-01 to 2026-12-20 (Nov–Apr)",
+      "models": {
+        "ncep_hrrr_conus": {
+          "ratio": 0.826,
+          "r": 0.614,
+          "maeMm": 6.39,
+          "days": 729,
+          "weight": 0.86,
+          "measuredRatio": 0.98
+        },
+        "ncep_nbm_conus": {
+          "ratio": 0.6,
+          "r": 0.289,
+          "maeMm": 4.64,
+          "days": 371,
+          "weight": 0.25
+        },
+        "ecmwf_ifs": {
+          "ratio": 0.919,
+          "r": 0.662,
+          "maeMm": 5.31,
+          "days": 729,
+          "weight": 1
+        },
+        "gfs_global": {
+          "ratio": 0.745,
+          "r": 0.582,
+          "maeMm": 4.92,
+          "days": 714,
+          "weight": 0.773
+        },
+        "gem_seamless": {
+          "ratio": 0.894,
+          "r": 0.589,
+          "maeMm": 5.92,
+          "days": 707,
+          "weight": 0.792
+        },
+        "icon_seamless": {
+          "ratio": 0.919,
+          "r": 0.629,
+          "maeMm": 5.36,
+          "days": 713,
+          "weight": 0.903
+        },
+        "ukmo_seamless": {
+          "ratio": 0.876,
+          "r": 0.597,
+          "maeMm": 5.22,
+          "days": 729,
+          "weight": 0.813
+        },
+        "ecmwf_aifs025_single": {
+          "ratio": 0.668,
+          "r": 0.041,
+          "maeMm": 4.51,
+          "days": 266,
+          "weight": 0.25
+        },
+        "ncep_aigfs025": {
+          "ratio": 0.675,
+          "r": 0.061,
+          "maeMm": 4.58,
+          "days": 131,
+          "weight": 0.25
+        }
+      },
+      "check": {
+        "wetDays": 430,
+        "rawPctOfObserved": 118,
+        "calibratedPctOfObserved": 99,
+        "rawMaeMm": 5.49,
+        "calibratedMaeMm": 5
+      },
+      "borrowedFrom": "Wildcat"
+    },
+    "loon-mountain": {
+      "updated": "2026-12-22",
+      "stations": [
+        "Pinkham Notch"
+      ],
+      "period": "2022-11-01 to 2026-12-20 (Nov–Apr)",
+      "models": {
+        "ncep_hrrr_conus": {
+          "ratio": 0.826,
+          "r": 0.614,
+          "maeMm": 6.39,
+          "days": 729,
+          "weight": 0.86,
+          "measuredRatio": 0.98
+        },
+        "ncep_nbm_conus": {
+          "ratio": 0.6,
+          "r": 0.289,
+          "maeMm": 4.64,
+          "days": 371,
+          "weight": 0.25
+        },
+        "ecmwf_ifs": {
+          "ratio": 0.919,
+          "r": 0.662,
+          "maeMm": 5.31,
+          "days": 729,
+          "weight": 1
+        },
+        "gfs_global": {
+          "ratio": 0.745,
+          "r": 0.582,
+          "maeMm": 4.92,
+          "days": 714,
+          "weight": 0.773
+        },
+        "gem_seamless": {
+          "ratio": 0.894,
+          "r": 0.589,
+          "maeMm": 5.92,
+          "days": 707,
+          "weight": 0.792
+        },
+        "icon_seamless": {
+          "ratio": 0.919,
+          "r": 0.629,
+          "maeMm": 5.36,
+          "days": 713,
+          "weight": 0.903
+        },
+        "ukmo_seamless": {
+          "ratio": 0.876,
+          "r": 0.597,
+          "maeMm": 5.22,
+          "days": 729,
+          "weight": 0.813
+        },
+        "ecmwf_aifs025_single": {
+          "ratio": 0.668,
+          "r": 0.041,
+          "maeMm": 4.51,
+          "days": 266,
+          "weight": 0.25
+        },
+        "ncep_aigfs025": {
+          "ratio": 0.675,
+          "r": 0.061,
+          "maeMm": 4.58,
+          "days": 131,
+          "weight": 0.25
+        }
+      },
+      "check": {
+        "wetDays": 430,
+        "rawPctOfObserved": 118,
+        "calibratedPctOfObserved": 99,
+        "rawMaeMm": 5.49,
+        "calibratedMaeMm": 5
+      },
+      "borrowedFrom": "Wildcat"
+    },
+    "sunday-river": {
+      "updated": "2026-12-22",
+      "stations": [
+        "Pinkham Notch"
+      ],
+      "period": "2022-11-01 to 2026-12-20 (Nov–Apr)",
+      "models": {
+        "ncep_hrrr_conus": {
+          "ratio": 0.826,
+          "r": 0.614,
+          "maeMm": 6.39,
+          "days": 729,
+          "weight": 0.86,
+          "measuredRatio": 0.98
+        },
+        "ncep_nbm_conus": {
+          "ratio": 0.6,
+          "r": 0.289,
+          "maeMm": 4.64,
+          "days": 371,
+          "weight": 0.25
+        },
+        "ecmwf_ifs": {
+          "ratio": 0.919,
+          "r": 0.662,
+          "maeMm": 5.31,
+          "days": 729,
+          "weight": 1
+        },
+        "gfs_global": {
+          "ratio": 0.745,
+          "r": 0.582,
+          "maeMm": 4.92,
+          "days": 714,
+          "weight": 0.773
+        },
+        "gem_seamless": {
+          "ratio": 0.894,
+          "r": 0.589,
+          "maeMm": 5.92,
+          "days": 707,
+          "weight": 0.792
+        },
+        "icon_seamless": {
+          "ratio": 0.919,
+          "r": 0.629,
+          "maeMm": 5.36,
+          "days": 713,
+          "weight": 0.903
+        },
+        "ukmo_seamless": {
+          "ratio": 0.876,
+          "r": 0.597,
+          "maeMm": 5.22,
+          "days": 729,
+          "weight": 0.813
+        },
+        "ecmwf_aifs025_single": {
+          "ratio": 0.668,
+          "r": 0.041,
+          "maeMm": 4.51,
+          "days": 266,
+          "weight": 0.25
+        },
+        "ncep_aigfs025": {
+          "ratio": 0.675,
+          "r": 0.061,
+          "maeMm": 4.58,
+          "days": 131,
+          "weight": 0.25
+        }
+      },
+      "check": {
+        "wetDays": 430,
+        "rawPctOfObserved": 118,
+        "calibratedPctOfObserved": 99,
+        "rawMaeMm": 5.49,
+        "calibratedMaeMm": 5
+      },
+      "borrowedFrom": "Wildcat"
     }
   }
 }

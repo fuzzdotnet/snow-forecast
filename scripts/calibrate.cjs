@@ -128,6 +128,7 @@ async function calibrateResort(resort) {
   }
   const models = {};
   for (const m of MODELS) {
+    if (m.hideAt?.includes(resort.id)) continue;
     const p = rows.filter((r) => m.id in r.mod);
     if (p.length < 120) continue;
     const obs = p.map((x) => x.obs), mod = p.map((x) => x.mod[m.id]);
@@ -140,8 +141,11 @@ async function calibrateResort(resort) {
   if (!Object.keys(models).length) throw new Error('not enough measured days at its stations');
   // One bad number would be saved as null, and the site reads null as "no correction".
   for (const [id, x] of Object.entries(models)) {
-    if (![x.ratio, x.r, x.maeMm].every(Number.isFinite)) throw new Error(`tuning for ${id} came out as not a number`);
+    if ([x.ratio, x.r, x.maeMm].every(Number.isFinite)) continue;
+    console.error(`${resort.name}: skipped ${id}, its numbers can't be scored here (all zeros, or a bad reading)`);
+    delete models[id];
   }
+  if (!Object.keys(models).length) throw new Error('no model could be scored');
   // Skill weight: r² relative to the best model at this resort, floored so no model is ignored.
   const best = Math.max(...Object.values(models).map((x) => x.r ** 2));
   for (const x of Object.values(models)) x.weight = +Math.max(0.25, (x.r ** 2) / best).toFixed(3);
