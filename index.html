@@ -9,6 +9,8 @@
   <script>
     // Apply a saved Light/Dark choice before the page draws (Auto = follow the phone).
     try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+    // And the look picked under Appearance (looks.css).
+    try { const l = localStorage.getItem('look'); if (/^(storm|diamond|alpenglow)$/.test(l) && CSS.supports('color', 'light-dark(#fff, #000)')) document.documentElement.dataset.look = l; } catch {}
   </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -18,10 +20,9 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css?v=__V__">
-  <link rel="stylesheet" href="looks/looks.css?v=1">
+  <link rel="stylesheet" href="looks.css?v=__V__">
 </head>
 <body>
-  <script src="looks/looks.js?v=1"></script>
   <div class="page-edges" aria-hidden="true">
     <svg class="edge edge-l" viewBox="0 0 320 780" preserveAspectRatio="xMinYMax meet"><path class="edge-back" d="M10 389 L45 500 H-25ZM10 448 L52 560 H-32ZM10 508 L59 619 H-39ZM10 567 L66 678 H-46ZM10 626 L73 738 H-53ZM4 738 h12.6 V760 h-12.6ZM46 403 L80 510 H12ZM46 460 L87 567 H5ZM46 517 L93 624 H-2ZM46 574 L100 681 H-8ZM46 631 L107 739 H-15ZM40 739 h12.2 V760 h-12.2ZM73 394 L108 504 H38ZM73 452 L115 562 H31ZM73 511 L121 621 H24ZM73 570 L128 679 H17ZM73 628 L135 738 H11ZM67 738 h12.4 V760 h-12.4ZM108 446 L138 540 H78ZM108 496 L144 590 H72ZM108 546 L149 641 H66ZM108 597 L155 691 H60ZM108 647 L161 741 H54ZM102 741 h10.7 V760 h-10.7ZM144 481 L171 565 H118ZM144 526 L176 610 H112ZM144 571 L181 654 H107ZM144 615 L186 699 H102ZM144 660 L191 743 H97ZM139 743 h9.5 V760 h-9.5ZM176 526 L199 596 H154ZM176 563 L203 633 H150ZM176 601 L207 671 H145ZM176 638 L212 708 H141ZM176 676 L216 746 H136ZM172 746 h8.0 V760 h-8.0ZM218 568 L236 625 H200ZM218 599 L240 656 H196ZM218 629 L243 687 H193ZM218 660 L247 718 H189ZM218 691 L251 748 H185ZM215 748 h6.5 V760 h-6.5ZM252 572 L270 628 H234ZM252 602 L274 658 H231ZM252 632 L277 688 H227ZM252 662 L281 719 H224ZM252 692 L284 749 H220ZM249 749 h6.4 V760 h-6.4ZM297 624 L310 665 H284ZM297 646 L312 687 H281ZM297 667 L315 708 H279ZM297 689 L317 730 H276ZM297 711 L320 752 H273ZM294 752 h4.6 V760 h-4.6Z"/><path class="edge-front" d="M30 469 L60 562 H0ZM30 519 L65 612 H-5ZM30 569 L71 662 H-11ZM30 618 L77 712 H-17ZM30 668 L83 761 H-23ZM25 761 h10.6 V780 h-10.6ZM92 512 L118 593 H67ZM92 555 L123 636 H62ZM92 598 L128 678 H57ZM92 641 L133 721 H52ZM92 684 L138 764 H47ZM88 764 h9.1 V780 h-9.1ZM149 575 L168 636 H129ZM149 608 L172 669 H125ZM149 640 L176 702 H121ZM149 673 L180 735 H118ZM149 706 L184 768 H114ZM145 768 h7.0 V780 h-7.0ZM196 630 L210 675 H181ZM196 654 L213 699 H179ZM196 678 L216 723 H176ZM196 702 L218 747 H173ZM196 726 L221 771 H170ZM193 771 h5.1 V780 h-5.1Z"/><path class="edge-drift" d="M0 720 Q90 690 170 712 T320 716 V780 H0Z"/></svg>
     <svg class="edge edge-r" viewBox="0 0 320 780" preserveAspectRatio="xMinYMax meet"><path class="edge-back" d="M10 389 L45 500 H-25ZM10 448 L52 560 H-32ZM10 508 L59 619 H-39ZM10 567 L66 678 H-46ZM10 626 L73 738 H-53ZM4 738 h12.6 V760 h-12.6ZM46 403 L80 510 H12ZM46 460 L87 567 H5ZM46 517 L93 624 H-2ZM46 574 L100 681 H-8ZM46 631 L107 739 H-15ZM40 739 h12.2 V760 h-12.2ZM73 394 L108 504 H38ZM73 452 L115 562 H31ZM73 511 L121 621 H24ZM73 570 L128 679 H17ZM73 628 L135 738 H11ZM67 738 h12.4 V760 h-12.4ZM108 446 L138 540 H78ZM108 496 L144 590 H72ZM108 546 L149 641 H66ZM108 597 L155 691 H60ZM108 647 L161 741 H54ZM102 741 h10.7 V760 h-10.7ZM144 481 L171 565 H118ZM144 526 L176 610 H112ZM144 571 L181 654 H107ZM144 615 L186 699 H102ZM144 660 L191 743 H97ZM139 743 h9.5 V760 h-9.5ZM176 526 L199 596 H154ZM176 563 L203 633 H150ZM176 601 L207 671 H145ZM176 638 L212 708 H141ZM176 676 L216 746 H136ZM172 746 h8.0 V760 h-8.0ZM218 568 L236 625 H200ZM218 599 L240 656 H196ZM218 629 L243 687 H193ZM218 660 L247 718 H189ZM218 691 L251 748 H185ZM215 748 h6.5 V760 h-6.5ZM252 572 L270 628 H234ZM252 602 L274 658 H231ZM252 632 L277 688 H227ZM252 662 L281 719 H224ZM252 692 L284 749 H220ZM249 749 h6.4 V760 h-6.4ZM297 624 L310 665 H284ZM297 646 L312 687 H281ZM297 667 L315 708 H279ZM297 689 L317 730 H276ZM297 711 L320 752 H273ZM294 752 h4.6 V760 h-4.6Z"/><path class="edge-front" d="M30 469 L60 562 H0ZM30 519 L65 612 H-5ZM30 569 L71 662 H-11ZM30 618 L77 712 H-17ZM30 668 L83 761 H-23ZM25 761 h10.6 V780 h-10.6ZM92 512 L118 593 H67ZM92 555 L123 636 H62ZM92 598 L128 678 H57ZM92 641 L133 721 H52ZM92 684 L138 764 H47ZM88 764 h9.1 V780 h-9.1ZM149 575 L168 636 H129ZM149 608 L172 669 H125ZM149 640 L176 702 H121ZM149 673 L180 735 H118ZM149 706 L184 768 H114ZM145 768 h7.0 V780 h-7.0ZM196 630 L210 675 H181ZM196 654 L213 699 H179ZM196 678 L216 723 H176ZM196 702 L218 747 H173ZM196 726 L221 771 H170ZM193 771 h5.1 V780 h-5.1Z"/><path class="edge-drift" d="M0 720 Q90 690 170 712 T320 716 V780 H0Z"/></svg>
@@ -44,7 +45,7 @@
         <button data-view="compare"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span><span class="nav-lbl">Compare</span></button>
         <button data-view="alerts"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span><span class="nav-lbl">Alerts</span></button>
       </nav>
-      <button id="themeBtn" class="theme-btn" aria-label="Theme"><span class="nav-ico" aria-hidden="true">◐</span><span class="nav-lbl">Auto</span></button>
+      <button id="themeBtn" class="theme-btn" aria-label="Appearance" aria-haspopup="dialog"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.6-2.2-.5-1.5.4-2.8 2-2.8H18a3 3 0 0 0 3-3.2C20.6 7.3 16.7 3 12 3z"/><path class="fill" d="M7.5 10.5a1.2 1.2 0 1 0 .01 0zM11 6.5a1.2 1.2 0 1 0 .01 0zM15.5 7.7a1.2 1.2 0 1 0 .01 0z"/></svg></span><span class="nav-lbl">Appearance</span></button>
       <div class="picker-row">
         <h1><button id="nameBtn" class="name-btn" aria-haspopup="dialog"><span id="resortName">Snow Forecast</span><svg class="name-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h1>
         <button id="favBtn" class="fav" aria-label="Favorite">☆</button>
@@ -267,6 +268,25 @@
       <div class="pk-filters" id="pkFilters"></div>
     </div>
     <div class="pk-list" id="pkList" role="listbox" aria-labelledby="pkTitle"></div>
+  </dialog>
+
+  <!-- Appearance: pick a look (looks.css) and light or dark. -->
+  <dialog id="looks" class="picker looks" aria-labelledby="lkTitle">
+    <div class="pk-top"><div class="pk-title-row">
+      <h2 id="lkTitle">Appearance</h2>
+      <button class="pk-close" id="lkClose">Done</button>
+    </div></div>
+    <div class="lk-body">
+      <div class="lk-grid" id="lkGrid" role="group" aria-label="Look">
+        <button class="lk lk-classic" data-look-pick="classic"><span class="lk-pic" aria-hidden="true">12"</span>Timberline</button>
+        <button class="lk lk-storm" data-look-pick="storm"><span class="lk-pic" aria-hidden="true">12"</span>Storm Day</button>
+        <button class="lk lk-diamond" data-look-pick="diamond"><span class="lk-pic" aria-hidden="true">12"</span>Black Diamond</button>
+        <button class="lk lk-alpenglow" data-look-pick="alpenglow"><span class="lk-pic" aria-hidden="true">12"</span>Alpenglow</button>
+      </div>
+      <div class="seg lk-theme" id="lkTheme" role="group" aria-label="Light or dark">
+        <button data-theme-pick="auto">Match device</button><button data-theme-pick="light">Light</button><button data-theme-pick="dark">Dark</button>
+      </div>
+    </div>
   </dialog>
 
   <!-- Cam viewer: a mountain's cams (or every snow stake) one at a time, big; swipe between them. -->

@@ -4473,27 +4473,40 @@ setInterval(renderStatus, 60e3);
 window.addEventListener('online', () => { if (state.view === 'resort' && state.offline) { load({ redraw: false }); loadStation(); } });
 
 applyView();
-// Theme: Auto follows the phone's light/dark setting; the button cycles Auto → Light → Dark.
-const THEMES = { auto: ['◐', 'Auto'], light: ['☀︎', 'Light'], dark: ['☾', 'Dark'] };
+// Appearance: a look (looks.css; Timberline is the site's own design) and light or dark,
+// where Auto follows the phone. Both are remembered on this device.
+const LOOKS = ['classic', 'storm', 'diamond', 'alpenglow'];
+const looksWork = !!window.CSS?.supports?.('color', 'light-dark(#fff, #000)');
 let theme = store.get('theme') || 'auto';
+let look = looksWork && LOOKS.includes(store.get('look')) ? store.get('look') : 'classic';
 function applyTheme() {
-  if (theme === 'auto') delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = theme;
-  const [icon_, label] = THEMES[theme];
-  $('themeBtn').innerHTML = `<span class="nav-ico" aria-hidden="true">${icon_}</span><span class="nav-lbl">${label}</span>`;
-  $('themeBtn').setAttribute('aria-label', `Theme: ${label}`);
-  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  const root = document.documentElement;
+  if (theme === 'auto') delete root.dataset.theme;
+  else root.dataset.theme = theme;
+  if (look === 'classic') delete root.dataset.look;
+  else root.dataset.look = look;
+  $('lkGrid').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lookPick === look));
+  $('lkTheme').querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.themePick === theme); b.setAttribute('aria-pressed', b.dataset.themePick === theme); });
+  // The phone's status bar: the page color, or the top of the header in the other looks.
+  const bg = look === 'classic' ? getComputedStyle(root).getPropertyValue('--bg').trim() : getComputedStyle(document.querySelector('.hero')).backgroundColor;
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
-    if (theme === 'auto') m.content = m.media.includes('dark') ? '#0e0e10' : '#f2f4f7';
+    if (look === 'classic' && theme === 'auto') m.content = m.media.includes('dark') ? '#0e0e10' : '#f2f4f7';
     else m.content = bg;
   });
 }
-$('themeBtn').addEventListener('click', () => {
-  const keys = Object.keys(THEMES);
-  theme = keys[(keys.indexOf(theme) + 1) % keys.length];
-  store.set('theme', theme);
+$('lkGrid').hidden = !looksWork;
+$('themeBtn').addEventListener('click', () => $('looks').showModal());
+$('lkClose').addEventListener('click', () => $('looks').close());
+$('looks').addEventListener('click', (e) => {
+  if (e.target === $('looks')) { $('looks').close(); return; } // a tap outside the sheet
+  const b = e.target.closest('[data-look-pick], [data-theme-pick]');
+  if (!b) return;
+  if (b.dataset.lookPick) { look = b.dataset.lookPick; store.set('look', look); }
+  else { theme = b.dataset.themePick; store.set('theme', theme); }
   applyTheme();
+  if (b.dataset.lookPick) applyTab(); // the snow strip is wider in some looks
 });
+window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
 // Tabs: Summary · Daily · Hourly · Models · History · Mountain · About (remembered per device).
 function applyTab() {
   document.querySelectorAll('main [data-tab]').forEach((el) => el.classList.toggle('tab-off', el.dataset.tab !== state.tab));

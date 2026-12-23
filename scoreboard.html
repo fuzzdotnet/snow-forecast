@@ -10,11 +10,14 @@
   <script>
     // Same saved Light/Dark choice as the main page (Auto = follow the phone).
     try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+    // And the look picked under Appearance (looks.css).
+    try { const l = localStorage.getItem('look'); if (/^(storm|diamond|alpenglow)$/.test(l) && CSS.supports('color', 'light-dark(#fff, #000)')) document.documentElement.dataset.look = l; } catch {}
   </script>
   <link rel="manifest" href="manifest.webmanifest?v=__V__">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css?v=__V__">
+  <link rel="stylesheet" href="looks.css?v=__V__">
   <style>
     /* Scoreboard only; everything else comes from styles.css. */
     .sb-back {
