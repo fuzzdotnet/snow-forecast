@@ -782,7 +782,7 @@ function renderSnowReport() {
   const cells = [];
   if (rep?.new24 != null) cells.push(cell(fmtIn(rep.new24), 'Last 24 hours', 'resort report'));
   else if (st?.h24 != null) cells.push(cell(fmtIn(st.h24), 'Last 24 hours', 'station'));
-  if (rep?.baseDepth != null) cells.push(cell(fmtIn(rep.baseDepth), 'Base depth', 'resort · mid-mountain'));
+  if (rep?.baseDepth != null) cells.push(cell(fmtIn(rep.baseDepth), 'Base depth', rep.depthSrc || 'resort · mid-mountain'));
   else if (st?.depth != null) cells.push(cell(fmtIn(st.depth), 'Snow depth', 'station'));
   if (rep?.season != null) cells.push(cell(fmtIn(rep.season), 'Season snowfall', 'resort report'));
   else if (st?.season != null) cells.push(cell(fmtIn(st.season), 'Season snowfall', 'station, since Oct 1'));

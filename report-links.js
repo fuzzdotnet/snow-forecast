@@ -61,7 +61,10 @@ const REPORT_LINKS = {
   'aspen-highlands': 'https://www.aspensnowmass.com/four-mountains/aspen-highlands/snow-and-grooming-report',
   buttermilk: 'https://www.aspensnowmass.com/four-mountains/buttermilk/snow-and-grooming-report',
   snowmass: 'https://www.aspensnowmass.com/four-mountains/snowmass/snow-and-grooming-report',
-  // Others whose terms rule it out: no copying (Red Lodge, Diamond Peak), no data mining (Mt. Ashland)
+  // Others whose terms rule it out: no automated access (Alta, Bridger Bowl), no copying (Red Lodge,
+  // Diamond Peak), no data mining (Mt. Ashland)
+  alta: 'https://www.alta.com/weather',
+  'bridger-bowl': 'https://bridgerbowl.com/weather/snow-report',
   'red-lodge-mountain': 'https://www.redlodgemountain.com/mountain/snow-report/',
   'diamond-peak': 'https://www.diamondpeak.com/the-mountain/mountain-report/',
   'mount-ashland': 'https://www.mtashland.com/mountain-report/',
@@ -74,7 +77,6 @@ const REPORT_LINKS = {
   powderhorn: 'https://www.powderhorn.com/conditions/',
   'silverton-mountain': 'https://silvertonmountain.com/mountain/snow-report/',
   telluride: 'https://tellurideskiresort.com/snow-report/',
-  alta: 'https://www.alta.com/weather',
   'beaver-mountain': 'https://www.skithebeav.com/mountain/conditions/',
   'powder-mountain': 'https://powdermountain.com/conditions',
   snowbasin: 'https://www.snowbasin.com/',
@@ -103,7 +105,6 @@ const REPORT_LINKS = {
   'sun-valley': 'https://www.sunvalley.com/',
   tamarack: 'https://tamarackidaho.com/the-mountain/snow-report',
   'blacktail-mountain': 'https://adventure.blacktailmountain.com/mountain-report/',
-  'bridger-bowl': 'https://bridgerbowl.com/weather/snow-report',
   discovery: 'https://www.skidiscovery.com/snow-report/',
   'great-divide': 'https://www.skigd.com/weather-and-conditions',
   'montana-snowbowl': 'https://www.montanasnowbowl.com/report.php',
