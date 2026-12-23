@@ -102,6 +102,8 @@ script or workflow makes any extra call for it (`history.js` `nearbyStations`, `
 The audit moved five defaults: Mt. Baker (Wells Creek to Marten Ridge), Kirkwood (Carson Pass to Forestdale
 Creek), Bear Valley (Blue Lakes to Forestdale Creek), Soldier Mountain (Soldier R.S. to Couch Summit) and
 Aspen Highlands (Chapman Tunnel to Castle Peak, in the Castle Creek valley next to the ski area).
+Later the same month Snowbasin moved from Ben Lomond Peak, one of the wettest spots in the area, to Farmington: tuned
+on Ben Lomond Peak, forecasts ran too high at every other nearby station.
 After changing a default, recalibrate with `CALIBRATE_IDS=<resort ids> node scripts/calibrate.cjs`.
 
 California mountains with no SNOTEL station use the state's snow sensors (CDEC, run by the

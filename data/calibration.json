@@ -2563,83 +2563,83 @@
       }
     },
     "snowbasin": {
-      "updated": "2026-11-30",
+      "updated": "2026-12-23",
       "stations": [
-        "Ben Lomond Peak"
+        "Farmington"
       ],
-      "period": "2022-11-01 to 2026-11-28 (Nov–Apr)",
+      "period": "2022-11-01 to 2026-12-21 (Nov–Apr)",
       "models": {
         "ncep_hrrr_conus": {
-          "ratio": 1.875,
-          "r": 0.835,
-          "maeMm": 9.44,
-          "days": 753,
+          "ratio": 1.663,
+          "r": 0.872,
+          "maeMm": 7.33,
+          "days": 776,
           "weight": 0.956,
           "measuredRatio": 2
         },
         "ncep_nbm_conus": {
-          "ratio": 1.629,
-          "r": 0.854,
-          "maeMm": 6.91,
-          "days": 390,
+          "ratio": 1.472,
+          "r": 0.892,
+          "maeMm": 5.4,
+          "days": 413,
           "weight": 1
         },
         "ecmwf_ifs": {
           "ratio": 2,
-          "r": 0.779,
-          "maeMm": 9.35,
-          "days": 753,
-          "weight": 0.832
+          "r": 0.792,
+          "maeMm": 7.76,
+          "days": 776,
+          "weight": 0.788
         },
         "gfs_global": {
-          "ratio": 1.905,
-          "r": 0.826,
-          "maeMm": 8.66,
-          "days": 738,
-          "weight": 0.936
+          "ratio": 1.598,
+          "r": 0.81,
+          "maeMm": 8.22,
+          "days": 761,
+          "weight": 0.825
         },
         "gem_seamless": {
-          "ratio": 1.718,
-          "r": 0.825,
-          "maeMm": 8.74,
-          "days": 731,
-          "weight": 0.933
+          "ratio": 1.446,
+          "r": 0.831,
+          "maeMm": 7.62,
+          "days": 754,
+          "weight": 0.868
         },
         "icon_seamless": {
-          "ratio": 2,
-          "r": 0.837,
-          "maeMm": 8.75,
-          "days": 737,
-          "weight": 0.961
+          "ratio": 1.46,
+          "r": 0.802,
+          "maeMm": 7.74,
+          "days": 760,
+          "weight": 0.808
         },
         "ukmo_seamless": {
           "ratio": 2,
-          "r": 0.805,
-          "maeMm": 9,
-          "days": 753,
-          "weight": 0.889
+          "r": 0.854,
+          "maeMm": 7.05,
+          "days": 776,
+          "weight": 0.917
         },
         "ecmwf_aifs025_single": {
           "ratio": 2,
-          "r": 0.709,
-          "maeMm": 9.07,
-          "days": 282,
-          "weight": 0.689
+          "r": 0.79,
+          "maeMm": 7.06,
+          "days": 305,
+          "weight": 0.784
         },
         "ncep_aigfs025": {
-          "ratio": 2,
-          "r": 0.698,
-          "maeMm": 9.79,
-          "days": 142,
-          "weight": 0.668
+          "ratio": 1.762,
+          "r": 0.645,
+          "maeMm": 8.35,
+          "days": 165,
+          "weight": 0.523
         }
       },
       "check": {
-        "wetDays": 399,
-        "rawPctOfObserved": 48,
-        "calibratedPctOfObserved": 92,
-        "rawMaeMm": 9.18,
-        "calibratedMaeMm": 7.29
+        "wetDays": 379,
+        "rawPctOfObserved": 59,
+        "calibratedPctOfObserved": 97,
+        "rawMaeMm": 7.31,
+        "calibratedMaeMm": 6.13
       }
     },
     "snowbird": {
