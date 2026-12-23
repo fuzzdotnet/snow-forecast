@@ -3,26 +3,38 @@ name: Score forecasts
 # Every morning, after SNOTEL's midnight readings: log today's forecasts, score
 # earlier ones against what fell, and update data/lead-bias.json (the lead-time
 # correction factors), data/storm-check.json and data/scoreboard.json. Commits them back to the repo.
+# GitHub starts scheduled jobs hours late, so this asks for a start every hour and
+# scripts/score-due.cjs lets only the first one from 7 am Mountain do the work.
 on:
   schedule:
-    - cron: '0 14 * * *' # 7 am MST / 8 am MDT
+    - cron: '23 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
+
+# One at a time, so a second start sees the first one's log and stops.
+concurrency:
+  group: score-forecasts
+  cancel-in-progress: false
 
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main # what's there now, not when this start was queued
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - id: due
+        run: node scripts/score-due.cjs | tee -a "$GITHUB_OUTPUT"
       - run: node scripts/verify-forecasts.cjs
+        if: github.event_name != 'schedule' || steps.due.outputs.go == 'true'
       # Commit whatever was written even if scoring failed (e.g. a SNOTEL outage), so the
       # day's forecast log isn't lost; the run still shows as failed.
-      - if: always()
+      - if: ${{ always() && (github.event_name != 'schedule' || steps.due.outputs.go == 'true') }}
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"

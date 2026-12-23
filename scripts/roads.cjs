@@ -24,6 +24,7 @@ const { RESORTS } = require('../resorts.js');
 const UA = 'snow-forecast (personal; github.com/kmaassrock/snow-forecast)';
 const OUT = path.join(__dirname, '..', 'data', 'roads.json');
 const KEEP_MS = 12 * 3600e3;
+const KEEP = Symbol('keep the last status'); // a lookup's answer when its source is partly down
 
 // Severity: 0 open / no restrictions, 1 advisory, 2 chains or traction rules required,
 // 3 closed (or chains on every vehicle). null: free text we don't grade (UDOT posts).
@@ -129,31 +130,44 @@ const SEASONAL = /winter closure gate|closure gate in park|ebbetts|sonora pass|m
 const CALTRANS_DISTRICTS = [2, 3, 6, 7, 8, 9, 10];
 
 async function caltrans() {
-  const signs = [];
+  const signs = [], failed = [];
   for (const d of CALTRANS_DISTRICTS) {
     const dd = String(d).padStart(2, '0');
-    const j = await get(`https://cwwp2.dot.ca.gov/data/d${d}/cc/ccStatusD${dd}.json`);
-    for (const { cc } of j.data) signs.push(cc);
+    try {
+      const j = await get(`https://cwwp2.dot.ca.gov/data/d${d}/cc/ccStatusD${dd}.json`);
+      for (const { cc } of j.data) signs.push({ ...cc, d });
+    } catch (e) {
+      console.error(`caltrans district ${d}: ${e.message}`);
+      failed.push(d);
+    }
   }
+  if (!signs.length) throw new Error('no district answered');
   const at = signs.map((s) => pacific(s.recordTimestamp.recordDate, s.recordTimestamp.recordTime)).sort().at(-1);
-  return (road, r) => {
+  const lookup = (road, r, old) => {
+    // A district that didn't answer may hold this road's worst sign, so what the others say isn't
+    // enough: keep the last status. `districts` remembers which ones had signs for the road.
+    if (failed.length && (!old?.districts || old.districts.some((d) => failed.includes(d)))) return KEEP;
     let worst = null;
+    const districts = new Set();
     for (const s of signs) {
       const code = s.statusData?.status?.toUpperCase();
       if (s.location.route !== road.route || s.inService !== 'true' || !CC[code] || SEASONAL.test(s.location.locationName)) continue;
       if (km(r.base[0], r.base[1], +s.location.latitude, +s.location.longitude) > road.km) continue;
+      districts.add(s.d);
       if (!worst || CC[code][0] > CC[worst.code][0]) worst = { code, s };
     }
     if (!worst) return null;
     const [severity, status] = CC[worst.code];
     const t = worst.s.statusData.statusTimestamp;
     return {
-      status, severity, at,
+      status, severity, at, districts: [...districts],
       since: severity > 0 && t?.statusDate ? pacific(t.statusDate, t.statusTime) : undefined,
       where: severity > 0 ? worst.s.location.locationName.replace(/[\s_]{3,}.*$/, '').trim() : undefined,
       source: 'Caltrans', url: 'https://quickmap.dot.ca.gov/',
     };
   };
+  lookup.problem = failed.length ? `district ${failed.join(', ')} failed` : null;
+  return lookup;
 }
 
 // ---------- WSDOT mountain pass reports ----------
@@ -292,7 +306,7 @@ async function previous() {
   for (const [name, load] of Object.entries(SOURCES)) {
     try {
       lookups[name] = await load();
-      out.sources[name] = 'ok';
+      out.sources[name] = lookups[name].problem || 'ok';
     } catch (e) {
       out.sources[name] = `failed: ${e.message}`;
       console.error(`${name}: ${e.message}`);
@@ -305,10 +319,12 @@ async function previous() {
     const list = [];
     roads.forEach((road, i) => {
       let entry = null;
+      const old = prev[id]?.find((x) => x.road === road.name);
       if (lookups[road.src]) {
-        try { entry = lookups[road.src](road, r); } catch (e) { console.error(`${id} ${road.name}: ${e.message}`); }
-      } else {
-        const old = prev[id]?.find((x) => x.road === road.name);
+        try { entry = lookups[road.src](road, r, old); } catch (e) { console.error(`${id} ${road.name}: ${e.message}`); }
+      }
+      if (!lookups[road.src] || entry === KEEP) {
+        entry = null;
         if (old && Date.now() - Date.parse(old.checked || old.at) < KEEP_MS) entry = old;
       }
       if (entry) list.push({ road: road.name, checked: out.generated, ...entry });

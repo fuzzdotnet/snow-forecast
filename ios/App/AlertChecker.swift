@@ -61,27 +61,35 @@ enum AlertChecker {
         try? BGTaskScheduler.shared.submit(req)
     }
 
-    /// Checks every rule and posts any new alerts. Returns how many it posted.
+    /// What a check found, for the Check now button.
+    enum Outcome {
+        case posted(Int)
+        case nothingNew
+        case alreadyTold
+        case notificationsOff
+        case noForecast
+    }
+
+    /// Checks every rule and posts any new alerts.
     @discardableResult
-    static func run() async -> Int {
+    static func run() async -> Outcome {
         let rules = self.rules
-        guard !rules.isEmpty, let up = await DataStore.upcoming() else { return 0 }
+        guard !rules.isEmpty else { return .nothingNew }
+        guard let up = await DataStore.upcoming() else { return .noForecast }
         let settings = await UNUserNotificationCenter.current().notificationSettings()
-        guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return 0 }
+        guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return .notificationsOff }
 
         // A forecast saved on the phone more than 12 hours ago is too old to alert on
         // (the site itself refreshes every 3 hours).
         if let made = ISO8601DateFormatter.withFractions.date(from: up.generated) ?? ISO8601DateFormatter().date(from: up.generated),
-           Date().timeIntervalSince(made) > 12 * 3600 { return 0 }
+           Date().timeIntervalSince(made) > 12 * 3600 { return .noForecast }
         let zones = Dictionary(DataStore.bundledResorts.map { ($0.id, $0.tz) }, uniquingKeysWith: { a, _ in a })
 
         var sent = Set(AppConfig.shared.stringArray(forKey: sentKey) ?? [])
-        var posted = 0
+        var posted = 0, told = 0, checked = 0
         for rule in rules {
-            guard let f = up.resorts[rule.resortID], f.stale != true, let saved = f.todayStr else { continue }
-            // Today at the mountain by the phone's clock, in case the saved copy is from yesterday.
-            let zone = zones[rule.resortID].flatMap(TimeZone.init(identifier:)) ?? .current
-            let today = max(saved, Format.dayString(Date(), in: zone))
+            guard let f = up.resorts[rule.resortID], f.stale != true, let today = f.today(in: zones[rule.resortID]) else { continue }
+            checked += 1
             let tomorrow = Format.nextDay(today)
             // Each ski day in the next 3 that reaches the amount gets one alert, so a day already
             // alerted on doesn't hide a bigger storm behind it. By first chair compares the snow
@@ -92,7 +100,7 @@ enum AlertChecker {
                 // The amount (and the first-chair mode) is part of the key, so changing a rule
                 // re-arms it. Whole-day rules keep the key earlier versions used.
                 let key = "\(rule.resortID)|\(day.date)|\(rule.inches)" + (rule.byFirstChair ? "|9am" : "")
-                if sent.contains(key) { continue }
+                if sent.contains(key) { told += 1; continue }
                 let content = UNMutableNotificationContent()
                 content.title = "Powder at \(rule.resortName)"
                 let when = day.date == tomorrow ? "tomorrow" : Format.weekday(day.date)
@@ -112,7 +120,9 @@ enum AlertChecker {
         let oldest = up.resorts.values.compactMap(\.todayStr).min() ?? ""
         sent = sent.filter { $0.split(separator: "|").dropFirst().first.map { String($0) >= oldest } ?? false }
         AppConfig.shared.set(Array(sent), forKey: sentKey)
-        return posted
+        if posted > 0 { return .posted(posted) }
+        if checked == 0 { return .noForecast }
+        return told > 0 ? .alreadyTold : .nothingNew
     }
 }
 

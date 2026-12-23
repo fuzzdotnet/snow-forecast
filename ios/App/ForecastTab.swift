@@ -104,6 +104,13 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDele
         if (error as NSError).code != NSURLErrorCancelled { failed = true }
     }
 
+    /// iOS closes a web page left in the background when it needs the memory, which leaves the
+    /// tab blank. Load the same page again.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        loaded = false
+        reload()
+    }
+
     /// Pages on the site stay in the app; everything else (resort sites, cams, maps) opens
     /// in a Safari sheet.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
