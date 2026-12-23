@@ -23,12 +23,15 @@ jobs:
           ALERT_RESORTS: ${{ vars.ALERT_RESORTS }}
       # Public per-resort channels (Alerts page). What was already sent lives in the
       # Actions cache, so a powder day gets at most a heads-up and a final call.
+      # These run even if your own alert above failed; the run still shows as failed.
       - uses: actions/cache/restore@v4
+        if: ${{ !cancelled() }}
         with:
           path: alert-state.json
           key: alert-state-${{ github.run_id }}
           restore-keys: alert-state-
       - run: node scripts/channel-alerts.cjs
+        if: ${{ !cancelled() }}
         env:
           SEND: '1'
           SITE_URL: ${{ vars.SITE_URL }}

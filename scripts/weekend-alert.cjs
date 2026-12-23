@@ -13,6 +13,7 @@
 
 const { RESORTS, STATE_NAMES, DEFAULT_RESORT } = require('../resorts.js');
 const { WEEKEND_REGIONS, weekendTopic } = require('../alert-topics.js');
+const { publishAll } = require('./ntfy.cjs');
 
 const SITE = (process.env.SITE_URL || 'https://kmaassrock.github.io/snow-forecast/').replace(/\/?$/, '/');
 const TOP = 5;
@@ -20,15 +21,6 @@ const QUIET_IN = 2; // below this Fri–Sun total everywhere in a region, it's a
 const addDays = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 86400e3).toISOString().slice(0, 10);
 const dow = (d) => new Date(d + 'T12:00:00Z').getUTCDay();
 const fmt = (x) => (x < 0.05 ? '0"' : `${x < 1 ? x.toFixed(1) : Math.round(x)}"`);
-
-async function publish(msg) {
-  for (let i = 1; ; i++) {
-    const res = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg) });
-    if (res.ok) return;
-    if (res.status !== 429 || i >= 4) throw new Error(`ntfy ${res.status}: ${await res.text()}`);
-    await new Promise((ok) => setTimeout(ok, 6000 * i)); // rate limited: back off
-  }
-}
 
 // Fri/Sat/Sun snow and a score for each ski day; null when the weekend isn't in the forecast.
 function weekend(resort, e) {
@@ -91,12 +83,13 @@ function message(topic, area, ranked, withState) {
   if (mine.length) msgs.push(message(priv, 'Your mountains', mine, false));
 
   const send = process.env.SEND === '1';
-  let sent = 0;
+  const due = [];
   for (const m of msgs) {
     // Never print the private topic name: it's the only thing keeping that channel private.
     const name = m.topic === priv ? `(private${priv ? '' : ', NTFY_TOPIC not set'})` : m.topic;
     console.log(`${name}: ${m.title} | ${m.message.replace(/\n/g, ' | ')}`);
-    if (send && m.topic) { await publish(m); sent++; }
+    if (m.topic) due.push({ name, msg: m });
   }
+  const sent = send ? await publishAll(due) : 0;
   console.log(send ? `Sent ${sent} weekend alerts.` : '(dry run; set SEND=1 to send)');
 })().catch((e) => { console.error(e); process.exit(1); });
