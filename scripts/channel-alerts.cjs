@@ -16,6 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const { RESORTS } = require('../resorts.js');
 const { ALERT_TIERS, alertTopic } = require('../alert-topics.js');
+const { publishAll } = require('./ntfy.cjs');
 
 const SITE = (process.env.SITE_URL || 'https://kmaassrock.github.io/snow-forecast/').replace(/\/?$/, '/');
 const STATE_FILE = process.env.ALERT_STATE || path.join(__dirname, '..', 'data', 'alert-state.json');
@@ -28,15 +29,6 @@ const readJSON = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); }
 function save(state) {
   fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
   fs.writeFileSync(STATE_FILE, JSON.stringify(state) + '\n');
-}
-
-async function publish(msg) {
-  for (let i = 1; ; i++) {
-    const res = await fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg) });
-    if (res.ok) return;
-    if (res.status !== 429 || i >= 4) throw new Error(`ntfy ${res.status}: ${await res.text()}`);
-    await new Promise((ok) => setTimeout(ok, 6000 * i)); // rate limited: back off
-  }
 }
 
 (async () => {
@@ -52,7 +44,7 @@ async function publish(msg) {
 
   const state = readJSON(STATE_FILE) || {};
   const send = !!process.env.SEND;
-  let sent = 0;
+  const due = [];
   for (const resort of RESORTS) {
     const e = up.resorts?.[resort.id];
     if (!e?.days || e.stale) continue;
@@ -81,10 +73,17 @@ async function publish(msg) {
         click: `${SITE}#${resort.id}`,
       };
       console.log(`${topic}: ${msg.title} | ${msg.message.replace('\n', ' | ')}`);
-      if (send) { await publish(msg); sent++; }
-      for (const d of hits) seen[d.date] = d.date === tomorrow ? 'eve' : seen[d.date] || 'first';
-      if (send) save(state); // after every send, so a failure later doesn't repeat this one
+      due.push({ name: topic, msg, seen, hits, tomorrow, finalCall: !!finalCall });
     }
+  }
+  // Final calls first: a heads-up that doesn't get out is tried again tomorrow, a final call isn't.
+  due.sort((a, b) => b.finalCall - a.finalCall);
+  let sent = 0;
+  if (send) {
+    sent = await publishAll(due, ({ seen, hits, tomorrow }) => {
+      for (const d of hits) seen[d.date] = d.date === tomorrow ? 'eve' : seen[d.date] || 'first';
+      save(state); // after every send, so a failure later doesn't repeat this one
+    });
   }
   // Forget days that have passed.
   for (const t of Object.keys(state)) {

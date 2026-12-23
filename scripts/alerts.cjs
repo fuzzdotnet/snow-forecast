@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const { RESORTS, DEFAULT_RESORT } = require('../resorts.js');
 const { getForecast, addDays } = require('../core.js');
+const { publish } = require('./ntfy.cjs');
 
 const OVERNIGHT_IN = +(process.env.OVERNIGHT_IN || 4); // snow by 9 am tomorrow
 const DAY_IN = +(process.env.DAY_IN || 6); // any single ski day in the next 3
@@ -90,12 +91,7 @@ async function main() {
 
   const topic = process.env.NTFY_TOPIC;
   if (!topic) return console.log('(NTFY_TOPIC not set; not sent)');
-  const res = await fetch('https://ntfy.sh/', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ topic, ...msg }),
-  });
-  if (!res.ok) throw new Error(`ntfy ${res.status}: ${await res.text()}`);
+  await publish({ topic, ...msg });
   console.log('Sent.');
 }
 

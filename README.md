@@ -58,8 +58,10 @@ The 🔔 Alerts page lists them with Subscribe and copy buttons. `scripts/channe
 same evening workflow: it reads the published `data/upcoming.json` and posts when a ski day in the next 3
 reaches a channel's size. Each powder day gets at most a heads-up (first evening it appears) and a final
 call (the evening before). What was sent is kept in the Actions cache (`alert-state.json`), not the repo.
-Dry run: `node scripts/channel-alerts.cjs`. ntfy.sh allows ~250 free messages a day per sender; a storm
-across every resort can come close.
+Dry run: `node scripts/channel-alerts.cjs`. ntfy.sh gives a free sender 250 messages
+a day, and 100 new topics at once then one more a minute, so a big storm night can take a while: the job waits as
+ntfy asks (up to an hour), sends final calls first, and shows as failed if any alert didn't get out. An unsent
+heads-up is tried again the next evening. Test the sending against a fake ntfy: `node --test scripts/ntfy.test.cjs`.
 
 ### Weekend outlook (Thursday evenings)
 
