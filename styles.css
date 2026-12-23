@@ -465,7 +465,7 @@ tr:last-child > td, tr:last-child > th { border-bottom: 0; }
 /* Moon glow and slow falling snow behind the header text. */
 .hero-sky { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .hero-moon {
-  position: absolute; top: 10px; right: calc(max(0px, (100% - var(--page)) / 2) + var(--gutter) + 112px); width: 52px; height: 52px; border-radius: 50%;
+  position: absolute; top: 10px; right: calc(max(0px, (100% - var(--page)) / 2) + var(--gutter) + 160px); width: 52px; height: 52px; border-radius: 50%;
   background: radial-gradient(circle at 38% 36%, #fffdf4 0%, #f4ecd2 55%, #e4dbc0 100%);
   box-shadow: 0 0 40px 12px rgba(255, 246, 214, 0.22), 0 0 120px 40px rgba(170, 210, 255, 0.16);
   opacity: 0.9;

@@ -249,6 +249,16 @@ across the logs), which drives the trend arrows.
   last 24 hours, best day, update time, the site's address) and sends it to the share sheet. Without file
   sharing it downloads; inside the iPhone app it opens full screen to press and hold.
 
+## Appearance
+
+The button at the top right opens **Appearance**: four looks, plus Match device / Light / Dark. Both choices stay
+on the device (`localStorage` `look` and `theme`), and a short script in each page's head applies them before it draws.
+
+- **Timberline** (`classic`) is the site's own design in `styles.css`, and what everyone gets until they pick another.
+- **Storm Day** (`storm`), **Black Diamond** (`diamond`) and **Alpenglow** (`alpenglow`) are in `looks.css`. They only
+  restyle the same page, so a new feature works in all four; check it in each. Fonts are in `fonts/`.
+- The three use the CSS `light-dark()` function. Browsers without it (before iOS 17.5) only see Light / Dark.
+
 ## Live radar
 
 Upcoming Snow → Map has a **Radar** switch (off by default, remembered on the device) that overlays

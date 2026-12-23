@@ -87,6 +87,17 @@ async function main() {
     const wind = await page.$$eval('.d-wind', (els) => els.map((e) => e.textContent.trim()));
     check(wind.length && wind.every((w) => w.startsWith('N ')), `Wind around north reads as north (${wind[0]})`);
 
+    // Every look under Appearance: it turns on, fits, and is still on after a reload.
+    await page.click('#tabs [data-tab="summary"]');
+    for (const look of ['storm', 'diamond', 'alpenglow', 'classic']) {
+      await page.click('#themeBtn');
+      await page.click(`#lkGrid [data-look-pick="${look}"]`);
+      await page.click('#lkClose');
+      check(await page.evaluate((l) => (document.documentElement.dataset.look || 'classic') === l, look) && await fits(), `Appearance: the ${look} look turns on and fits`);
+      await page.reload();
+      check(await waitFor((l) => (document.documentElement.dataset.look || 'classic') === l && document.querySelector('.gl-v'), look), `Appearance: the ${look} look stays after a reload`);
+    }
+
     for (const view of await page.$$eval('#topnav [data-view]', (els) => els.map((e) => e.dataset.view))) {
       await page.click(`#topnav [data-view="${view}"]`);
       await page.waitForTimeout(600);

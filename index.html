@@ -9,6 +9,8 @@
   <script>
     // Apply a saved Light/Dark choice before the page draws (Auto = follow the phone).
     try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+    // And the look picked under Appearance (looks.css).
+    try { const l = localStorage.getItem('look'); if (/^(storm|diamond|alpenglow)$/.test(l) && CSS.supports('color', 'light-dark(#fff, #000)')) document.documentElement.dataset.look = l; } catch {}
   </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -18,6 +20,7 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css?v=__V__">
+  <link rel="stylesheet" href="looks.css?v=__V__">
 </head>
 <body>
   <div class="page-edges" aria-hidden="true">
@@ -42,7 +45,7 @@
         <button data-view="compare"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span><span class="nav-lbl">Compare</span></button>
         <button data-view="alerts"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0"/></svg></span><span class="nav-lbl">Alerts</span></button>
       </nav>
-      <button id="themeBtn" class="theme-btn" aria-label="Theme"><span class="nav-ico" aria-hidden="true">◐</span><span class="nav-lbl">Auto</span></button>
+      <button id="themeBtn" class="theme-btn" aria-label="Appearance" aria-haspopup="dialog"><span class="nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.6-2.2-.5-1.5.4-2.8 2-2.8H18a3 3 0 0 0 3-3.2C20.6 7.3 16.7 3 12 3z"/><path class="fill" d="M7.5 10.5a1.2 1.2 0 1 0 .01 0zM11 6.5a1.2 1.2 0 1 0 .01 0zM15.5 7.7a1.2 1.2 0 1 0 .01 0z"/></svg></span><span class="nav-lbl">Appearance</span></button>
       <div class="picker-row">
         <h1><button id="nameBtn" class="name-btn" aria-haspopup="dialog"><span id="resortName">Snow Forecast</span><svg class="name-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h1>
         <button id="favBtn" class="fav" aria-label="Favorite">☆</button>
@@ -265,6 +268,25 @@
       <div class="pk-filters" id="pkFilters"></div>
     </div>
     <div class="pk-list" id="pkList" role="listbox" aria-labelledby="pkTitle"></div>
+  </dialog>
+
+  <!-- Appearance: pick a look (looks.css) and light or dark. -->
+  <dialog id="looks" class="picker looks" aria-labelledby="lkTitle">
+    <div class="pk-top"><div class="pk-title-row">
+      <h2 id="lkTitle">Appearance</h2>
+      <button class="pk-close" id="lkClose">Done</button>
+    </div></div>
+    <div class="lk-body">
+      <div class="lk-grid" id="lkGrid" role="group" aria-label="Look">
+        <button class="lk lk-classic" data-look-pick="classic"><span class="lk-pic" aria-hidden="true">12"</span>Timberline</button>
+        <button class="lk lk-storm" data-look-pick="storm"><span class="lk-pic" aria-hidden="true">12"</span>Storm Day</button>
+        <button class="lk lk-diamond" data-look-pick="diamond"><span class="lk-pic" aria-hidden="true">12"</span>Black Diamond</button>
+        <button class="lk lk-alpenglow" data-look-pick="alpenglow"><span class="lk-pic" aria-hidden="true">12"</span>Alpenglow</button>
+      </div>
+      <div class="seg lk-theme" id="lkTheme" role="group" aria-label="Light or dark">
+        <button data-theme-pick="auto">Match device</button><button data-theme-pick="light">Light</button><button data-theme-pick="dark">Dark</button>
+      </div>
+    </div>
   </dialog>
 
   <!-- Cam viewer: a mountain's cams (or every snow stake) one at a time, big; swipe between them. -->
