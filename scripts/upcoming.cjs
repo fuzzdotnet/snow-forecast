@@ -363,6 +363,10 @@ async function inBatches(items, size, fn) {
       entry.todayStr = f.todayStr;
       // The next 24 hours from now, hour by hour (the storm map's shortest window). Hours carry the snow that ends at their label, so this is (now, now+24].
       entry.next24 = r1(sum(hours.filter((h) => h.time > nowH && h.time <= since(-24)).map((h) => h.snow)));
+      // The next 36 hours one by one (first value: the hour after `from`), so the iPhone widget can keep
+      // moving today's snow from "coming" to "fell" between deploys. Left out when it's dry.
+      const hrs = hours.filter((h) => h.time > nowH && h.time <= since(-36)).map((h) => Math.round((h.snow || 0) * 100) / 100);
+      if (sum(hrs) >= 0.1) entry.hrs = { from: nowH, snow: hrs };
     } catch (e) {
       console.error(`${r.name}: ${e.message.split('\n')[0]}`);
       const old = previous[r.id];

@@ -77,9 +77,11 @@ refreshed about monthly while staying inside Open-Meteo's free limits.
 
 ## iPhone widget
 
-`widget/snow-widget.js` is a [Scriptable](https://scriptable.app) widget. Setup steps and a
-copy button are on the site at `widget.html`. It reads `data/summary.json`, which
-`scripts/summary.cjs` builds during each deploy for the mountains in `WIDGET_RESORTS` (`.github/workflows/deploy.yml`, every 3 hours).
+`widget/snow-widget.js` is a [Scriptable](https://scriptable.app) widget for any mountain, or a list of them. Setup steps
+and a copy button are on the site at `widget.html`. It reads `data/upcoming.json` and `data/resorts.json`. `hrs` in
+`upcoming.json` holds the next 36 hours one by one, so the widget can move today's snow from "coming" to "fell" between
+deploys. Copies pasted before December 2026 read `data/summary.json` instead, which `scripts/summary.cjs` still builds on
+each deploy for the mountains in `WIDGET_RESORTS` (`.github/workflows/deploy.yml`, every 3 hours).
 
 ## Snow stations and the station picker
 
