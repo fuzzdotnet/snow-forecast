@@ -139,8 +139,9 @@ Mt. Shasta (Sand Flat). The six Southern California mountains still have no sens
 
 `scripts/reports.cjs` reads official snow reports (last 24 hours, base, season, terrain open) from resort
 websites that allow automated access and writes `data/reports.json` on each deploy. It currently covers
-Wolf Creek. Other resorts use their nearest SNOTEL station for measured snow. Sites that block bots
-(for example Purgatory's) are not read.
+Wolf Creek, Snowbird, Copper, Eldora and Mt. Bachelor. Other resorts use their nearest snow station for measured
+snow, plus a link to their own report page from `report-links.js`. Sites that block bots (for example Purgatory's),
+or whose terms rule out reading or republishing, are not read; `report-links.js` notes which.
 
 ## Webcams
 

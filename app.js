@@ -790,7 +790,7 @@ function renderSnowReport() {
   if (rep?.pctOpen != null) cells.push(cell(`${rep.pctOpen}%`, 'Terrain open', rep.liftsOpen != null ? `${rep.liftsOpen} lifts` : 'resort report'));
   const notes = [];
   if (rep) notes.push(`<a href="${rep.source}" target="_blank" rel="noopener">${r.name} snow report</a>, ${repWhen(rep)}`);
-  // Vail and Alterra mountains: their own report page, since their numbers can't be shown here.
+  // No numbers read from the resort (some don't allow it): link to its own report page.
   const own = !rep && typeof REPORT_LINKS !== 'undefined' ? REPORT_LINKS[r.id] : null;
   const ownLink = own ? `<p class="hint"><a href="${own}" target="_blank" rel="noopener">${r.name}'s own snow report →</a></p>` : '';
   const ps = pickedStation(r);
