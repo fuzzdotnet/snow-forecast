@@ -208,7 +208,7 @@ function processModels(data, nowKey, calib) {
       const f = get('freezing_level_height', m.id, i);
       if (f != null) fl.push(f);
     }
-    const base = { time: t, date: t.slice(0, 10), skiDate: skiDate(t), hour: +t.slice(11, 13), past: i < nowIdx, perModel, perRain, pmx };
+    const base = { time: t, date: t.slice(0, 10), skiDate: skiDate(t), hour: +t.slice(11, 13), past: t <= nowKey /* its snow fell in the hour ending at t */, perModel, perRain, pmx };
     if (!acc.w) return { ...base, empty: true };
     const W = acc.w;
     return {
