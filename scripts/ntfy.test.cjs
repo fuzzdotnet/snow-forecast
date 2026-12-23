@@ -224,3 +224,13 @@ test('wind on either side of north averages to north', () => {
   near(avgDir([{ dir: 260, wind: 10 }, { dir: 280, wind: 10 }]), 270);
   assert.strictEqual(avgDir([]), null);
 });
+
+test('forecasts are scored once a day, on the first start from 7 am Mountain', () => {
+  const { scoreDue } = require('./score-due.cjs');
+  const at = (iso, logs = []) => scoreDue(mountainTime(Date.parse(iso)), (d) => logs.includes(d));
+  assert.strictEqual(at('2026-12-24T13:59:00Z'), false); // 6:59 am
+  assert.strictEqual(at('2026-12-24T14:00:00Z'), true);
+  assert.strictEqual(at('2026-12-25T06:59:00Z', ['2026-12-23']), true); // 11:59 pm, still that day
+  assert.strictEqual(at('2026-12-24T20:00:00Z', ['2026-12-24']), false); // done already
+  assert.strictEqual(at('2026-12-25T08:00:00Z', ['2026-12-24']), false); // after midnight waits for morning
+});

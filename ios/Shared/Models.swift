@@ -54,10 +54,16 @@ struct ResortForecast: Codable, Hashable {
     let stale: Bool?
     let recent24: Measured?
 
-    /// The forecast for the day after `todayStr`.
-    var tomorrow: ForecastDay? {
-        guard let today = todayStr else { return nil }
-        return days?.first { $0.date > today }
+    /// Today at the mountain. The clock wins over the saved file, which can be from yesterday.
+    func today(in tz: String?, at now: Date = .now) -> String? {
+        guard let saved = todayStr else { return nil }
+        return max(saved, Format.dayString(now, in: tz.flatMap(TimeZone.init(identifier:)) ?? .current))
+    }
+
+    /// The forecast for tomorrow at the mountain; nil when the saved file doesn't reach it.
+    func tomorrow(in tz: String?, at now: Date = .now) -> ForecastDay? {
+        guard let today = today(in: tz, at: now) else { return nil }
+        return days?.first { $0.date == Format.nextDay(today) }
     }
 }
 

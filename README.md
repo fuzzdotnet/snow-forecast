@@ -197,7 +197,7 @@ location is set. It follows the page's pass filter; the weights live in `planRow
 Forecasts of snowy days promise more snow than falls (a backtest of the calibrated blend against SNOTEL
 found 10–20% too much at 1–7 days ahead), and far-out days rest on just a few models. `correctForLead` in
 `core.js` scales snowy days by a factor for how many days ahead they are, and from day 8 leans toward the
-ensemble median. `scripts/verify-forecasts.cjs` runs every morning (`.github/workflows/verify.yml`): it logs
+ensemble median. `scripts/verify-forecasts.cjs` runs once a day, on GitHub's first start from 7 am Mountain (`.github/workflows/verify.yml`): it logs
 the raw blend at every SNOTEL station 1–15 days ahead (`data/forecast-log/`, 75-day window), scores past logs
 against what fell, and writes `data/lead-bias.json`. Each lead's factor blends its measured ratio with the backtest
 factor by sample size, counted in separate snowy dates (the backtest counts as 30), since one storm soaks dozens of

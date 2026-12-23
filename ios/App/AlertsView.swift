@@ -86,8 +86,13 @@ struct AlertsView: View {
     private func checkNow() async {
         checking = true
         await askPermission()
-        let n = await AlertChecker.run()
-        lastCheck = n == 0 ? "No new powder days in the next 3 days." : "Sent \(n) alert\(n == 1 ? "" : "s")."
+        switch await AlertChecker.run() {
+        case .posted(let n): lastCheck = "Sent \(n) alert\(n == 1 ? "" : "s")."
+        case .nothingNew: lastCheck = "No powder days in the next 3 days."
+        case .alreadyTold: lastCheck = "Nothing new. You've already had an alert for the powder days coming up."
+        case .notificationsOff: lastCheck = "Couldn't alert you: notifications are off for this app."
+        case .noForecast: lastCheck = "Couldn't check: no up-to-date forecast. Check your connection and try again later."
+        }
         checking = false
     }
 }

@@ -21,7 +21,7 @@ struct NearbyView: View {
                             Label("Sort by distance from me", systemImage: "location.fill")
                         }
                     } footer: {
-                        Text("Your location stays on your phone.")
+                        Text("Sorting happens on your phone. This list doesn't send your location anywhere.")
                     }
                 } else if location.status == .denied || location.status == .restricted {
                     Section {
@@ -83,7 +83,7 @@ struct NearbyView: View {
     private func subtitle(_ item: Item) -> String {
         var parts = [item.resort.region]
         if let m = item.miles { parts.append("\(Int(m.rounded())) mi") }
-        if let t = upcoming?.resorts[item.resort.id]?.tomorrow, t.snow >= 0.5 {
+        if let t = upcoming?.resorts[item.resort.id]?.tomorrow(in: item.resort.tz), t.snow >= 0.5 {
             parts.append("\(Format.inches(t.snow)) tomorrow")
         }
         return parts.joined(separator: " · ")

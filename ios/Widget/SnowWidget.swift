@@ -42,12 +42,13 @@ struct SnowEntry: TimelineEntry {
     let date: Date
     let id: String
     let name: String
+    let tz: String?
     let forecast: ResortForecast?
 }
 
 struct Provider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> SnowEntry {
-        SnowEntry(date: .now, id: AppConfig.defaultResort, name: "Purgatory", forecast: nil)
+        SnowEntry(date: .now, id: AppConfig.defaultResort, name: "Purgatory", tz: nil, forecast: nil)
     }
 
     func snapshot(for configuration: PickResort, in context: Context) async -> SnowEntry {
@@ -56,15 +57,21 @@ struct Provider: AppIntentTimelineProvider {
 
     func timeline(for configuration: PickResort, in context: Context) async -> Timeline<SnowEntry> {
         // The site's data updates every 3 hours.
-        Timeline(entries: [await entry(for: configuration, fresh: true)], policy: .after(.now.addingTimeInterval(3 * 3600)))
+        let now = await entry(for: configuration, fresh: true)
+        // Redraw at the mountain's midnight, so "Tomorrow" moves on even before new data arrives.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = now.tz.flatMap(TimeZone.init(identifier:)) ?? .current
+        let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now.date))!
+        let later = SnowEntry(date: midnight, id: now.id, name: now.name, tz: now.tz, forecast: now.forecast)
+        return Timeline(entries: [now, later], policy: .after(.now.addingTimeInterval(3 * 3600)))
     }
 
     private func entry(for configuration: PickResort, fresh: Bool) async -> SnowEntry {
         let id = configuration.resort?.id ?? AppConfig.defaultResort
-        let name = configuration.resort?.name
-            ?? DataStore.bundledResorts.first { $0.id == id }?.name ?? "Purgatory"
+        let known = DataStore.bundledResorts.first { $0.id == id }
+        let name = configuration.resort?.name ?? known?.name ?? "Purgatory"
         let up = fresh ? await DataStore.upcoming() : DataStore.cachedUpcoming()
-        return SnowEntry(date: .now, id: id, name: name, forecast: up?.resorts[id])
+        return SnowEntry(date: .now, id: id, name: name, tz: known?.tz, forecast: up?.resorts[id])
     }
 }
 
@@ -104,7 +111,7 @@ struct SnowWidgetView: View {
                     bars(f)
                 } else {
                     Spacer(minLength: 0)
-                    Text("Tomorrow \(Format.inches(f.tomorrow?.snow))").font(.caption.weight(.semibold))
+                    Text("Tomorrow \(Format.inches(f.tomorrow(in: entry.tz, at: entry.date)?.snow))").font(.caption.weight(.semibold))
                     if let r = f.recent24?.inches {
                         Text("Last 24 h \(Format.inches(r))").font(.caption2).foregroundStyle(.white.opacity(0.75))
                     }
@@ -120,7 +127,7 @@ struct SnowWidgetView: View {
 
     /// The next 7 days as bars, like the site's strip.
     private func bars(_ f: ResortForecast) -> some View {
-        let days = Array((f.days ?? []).filter { $0.date > (f.todayStr ?? "") }.prefix(7))
+        let days = Array((f.days ?? []).filter { $0.date > (f.today(in: entry.tz, at: entry.date) ?? "") }.prefix(7))
         let top = max(days.map(\.snow).max() ?? 0, 6)
         return HStack(alignment: .bottom, spacing: 6) {
             ForEach(days, id: \.date) { d in
