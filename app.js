@@ -782,7 +782,7 @@ function renderSnowReport() {
   const cells = [];
   if (rep?.new24 != null) cells.push(cell(fmtIn(rep.new24), 'Last 24 hours', 'resort report'));
   else if (st?.h24 != null) cells.push(cell(fmtIn(st.h24), 'Last 24 hours', 'station'));
-  if (rep?.baseDepth != null) cells.push(cell(fmtIn(rep.baseDepth), 'Base depth', 'resort · mid-mountain'));
+  if (rep?.baseDepth != null) cells.push(cell(fmtIn(rep.baseDepth), 'Base depth', rep.depthSrc || 'resort · mid-mountain'));
   else if (st?.depth != null) cells.push(cell(fmtIn(st.depth), 'Snow depth', 'station'));
   if (rep?.season != null) cells.push(cell(fmtIn(rep.season), 'Season snowfall', 'resort report'));
   else if (st?.season != null) cells.push(cell(fmtIn(st.season), 'Season snowfall', 'station, since Oct 1'));
@@ -790,7 +790,7 @@ function renderSnowReport() {
   if (rep?.pctOpen != null) cells.push(cell(`${rep.pctOpen}%`, 'Terrain open', rep.liftsOpen != null ? `${rep.liftsOpen} lifts` : 'resort report'));
   const notes = [];
   if (rep) notes.push(`<a href="${rep.source}" target="_blank" rel="noopener">${r.name} snow report</a>, ${repWhen(rep)}`);
-  // Vail and Alterra mountains: their own report page, since their numbers can't be shown here.
+  // No numbers read from the resort (some don't allow it): link to its own report page.
   const own = !rep && typeof REPORT_LINKS !== 'undefined' ? REPORT_LINKS[r.id] : null;
   const ownLink = own ? `<p class="hint"><a href="${own}" target="_blank" rel="noopener">${r.name}'s own snow report →</a></p>` : '';
   const ps = pickedStation(r);
