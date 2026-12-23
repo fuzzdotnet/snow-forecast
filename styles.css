@@ -761,6 +761,9 @@ button.cam { width: 100%; padding: 0; border: 0; color: inherit; cursor: pointer
 .d-icon { font-size: 1.35rem; text-align: center; line-height: 1; }
 .d-snow { font-weight: 800; font-size: var(--fs-xl); letter-spacing: -0.02em; }
 .d-snow.big { color: var(--big-text); }
+/* Today, once some of it is on the ground: what fell sits small under what's still coming. */
+.d-snow small { display: block; font-size: 0.68rem; font-weight: 600; color: var(--muted); letter-spacing: 0; line-height: 1.15; white-space: nowrap; }
+.d-snow.fell { color: var(--muted); }
 .d-type { font-size: var(--fs-sm); line-height: 1.35; }
 /* Snow type: text in the normal color with a dot in that type's bar color. */
 .d-type > [class^="t-"]::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--q); margin-right: 6px; vertical-align: 1px; }
@@ -1056,6 +1059,9 @@ button.cam { width: 100%; padding: 0; border: 0; color: inherit; cursor: pointer
 .chart .far-line { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
 .chart .far-lbl { font-size: 10.5px; font-weight: 600; }
 .chart .val.pow { fill: var(--big); }
+.chart .bar .fell { fill: url(#lhFell); pointer-events: none; }
+.chart .g-fell { fill: var(--panel); fill-opacity: 0.6; }
+.chart .fell-lbl { fill: var(--muted); font-weight: 600; font-size: 11px; }
 .chart .day-lbl { font-size: 12px; font-weight: 600; fill: var(--text); opacity: 0.8; }
 .chart .day-lbl.wknd { opacity: 1; font-weight: 700; }
 .chart .date-lbl { font-size: 10.5px; }
